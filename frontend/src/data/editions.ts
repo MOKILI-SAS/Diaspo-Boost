@@ -102,7 +102,7 @@ export const EDITIONS: Edition[] = [
       fr: 'Colloque de la contribution de la Diaspora à l\'économie nationale à Kinshasa',
       en: 'Colloquium on the Diaspora\'s Contribution to the National Economy in Kinshasa',
     },
-    place: { fr: 'Pullman Hôtel — Kinshasa', en: 'Pullman Hotel — Kinshasa' },
+    place: { fr: 'Silikin Village — Kinshasa, RDC', en: 'Silikin Village — Kinshasa, DRC' },
     text: {
       fr: 'Colloque de la contribution de la Diaspora à l\'économie nationale à Kinshasa. Deux jours d’échanges B2G et d’opportunités d’investissement.',
       en: 'Colloquium on the Diaspora\'s Contribution to the National Economy in Kinshasa. Two days of B2G dialogues and investment opportunities.',
@@ -116,7 +116,8 @@ export const EDITIONS: Edition[] = [
       en: 'Indicative fees: USD 100 Standard · USD 150 VIP. Register with the team; no payment is taken on this site.',
     },
     waLabel: 'Colloque de la contribution de la Diaspora à l\'économie nationale à Kinshasa — 22-23 octobre 2026',
-    image: '/editions/agenda-diaspoboost.svg',
+    image: '/editions/kinshasa-2026.jpg',
+    imagePosition: 'center top',
   },
   {
     id: 'anvers-2026-11',
