@@ -36,12 +36,11 @@ export function Hero() {
         <video
           ref={videoRef}
           className="absolute inset-0 h-full w-full object-cover"
-          poster="/brand/logo-diaspoboost.png"
           playsInline
           muted
           loop
           autoPlay
-          preload="metadata"
+          preload="auto"
         >
           <source src={videoSrc} type="video/mp4" />
         </video>

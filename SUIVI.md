@@ -69,3 +69,8 @@
   - Production Build : TypeScript strict + Vite build réussis à 100%.
   - Spécifications projet (MOKILI-PROJECT-SPEC.md) : modules Mails transactionnels et Admin UI passés en statut ACTIVE.
   - Préparation du push distant vers GitHub.
+
+- **Ajustement Visuel Hero & Vérification MOKILI :**
+  - Suppression de l'attribut `poster` (`logo-diaspoboost.png`) sur la balise `<video>` du Hero pour éliminer le flash blanc lors du premier millième de seconde de lecture.
+  - Activation de `preload="auto"` pour un démarrage instantané et fluide de la vidéo en arrière-plan sous le dégradé bleu nuit (`bg-navy`).
+  - Audit complet du projet vis-à-vis du framework MOKILI : conformité totale de la stack, des 3 bilans, de l'agenda, des contacts officiels et des tests automatisés (7/7 passés).
