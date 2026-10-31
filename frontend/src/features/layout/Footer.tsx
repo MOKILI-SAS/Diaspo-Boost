@@ -160,7 +160,7 @@ export function Footer() {
             </p>
           </div>
           <p className="text-xs text-white/70">
-            <a href="https://mokili.io" target="_blank" rel="noopener noreferrer" className="font-semibold underline-offset-4 hover:underline">
+            <a href="https://mokili.io/about/" target="_blank" rel="noopener noreferrer" className="font-semibold underline-offset-4 hover:underline">
               {t('brand.poweredBy')}
             </a>
           </p>
