@@ -54,6 +54,14 @@ export function createApp(store: DataStore, mailer: Mailer, env: Env) {
   app.use(express.json({ limit: '128kb' }))
   app.use(morgan(env.NODE_ENV === 'production' ? 'combined' : 'dev'))
 
+  // Compatibilité reverse-proxy si Nginx enlève le préfixe /api (proxy_pass .../;)
+  app.use((req, _res, next) => {
+    if (req.url === '/v1' || req.url.startsWith('/v1/')) {
+      req.url = `/api${req.url}`
+    }
+    next()
+  })
+
   app.use('/uploads', express.static(getUploadsRoot(), { maxAge: '7d' }))
 
   app.use('/api/v1/health', healthRouter(store))

@@ -1,6 +1,6 @@
 import { Navigate, createBrowserRouter } from 'react-router-dom'
 import { SiteLayout } from '../features/layout/SiteLayout'
-import { isDashDomain } from '../shared/seo/PageSeo'
+import { isAdminHostAllowed, isDashDomain } from '../shared/seo/PageSeo'
 import { AdminPage } from '../pages/AdminPage'
 import { BilanReaderPage } from '../pages/BilanReaderPage'
 import { BilansPage } from '../pages/BilansPage'
@@ -33,7 +33,7 @@ export const router = createBrowserRouter([
       { index: true, element: isDashDomain() ? <AdminPage /> : <HomePage /> },
       { path: 'lancer', element: <LancerPage /> },
       { path: 'demarche', element: <Navigate to="/lancer" replace /> },
-      { path: 'admin', element: <AdminPage /> },
+      { path: 'admin', element: isDashDomain() ? <Navigate to="/" replace /> : isAdminHostAllowed() ? <AdminPage /> : <NotFoundPage /> },
       { path: 'mission', element: <Navigate to="/#mission" replace /> },
       { path: 'services', element: <ServicesPage /> },
       { path: 'services/:slug', element: <ServiceDetailPage /> },
@@ -56,7 +56,7 @@ export const router = createBrowserRouter([
       { path: 'booking/confirmation/:reference', element: <BookingConfirmationPage /> },
       { path: 'mentions-legales', element: <LegalPage /> },
       { path: 'confidentialite', element: <PrivacyPage /> },
-      { path: '*', element: <NotFoundPage /> },
+      { path: '*', element: isDashDomain() ? <Navigate to="/" replace /> : <NotFoundPage /> },
     ],
   },
 ])

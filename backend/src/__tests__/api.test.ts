@@ -35,10 +35,15 @@ describe('API smoke & CMS', () => {
   })
 
   it('health returns ok', async () => {
-    const res = await request(testApp(tmp)).get('/api/v1/health')
+    const app = testApp(tmp)
+    const res = await request(app).get('/api/v1/health')
     expect(res.status).toBe(200)
     expect(res.body.status).toBe('ok')
     expect(res.body.db).toBe(true)
+
+    const strippedRes = await request(app).get('/v1/health')
+    expect(strippedRes.status).toBe(200)
+    expect(strippedRes.body.status).toBe('ok')
   })
 
   it('rejects invalid booking', async () => {

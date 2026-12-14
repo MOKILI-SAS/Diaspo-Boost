@@ -11,6 +11,12 @@ export function isDashDomain(): boolean {
   return window.location.hostname.toLowerCase().startsWith('dash.')
 }
 
+export function isAdminHostAllowed(): boolean {
+  if (typeof window === 'undefined') return false
+  const host = window.location.hostname.toLowerCase()
+  return host.startsWith('dash.') || host === '127.0.0.1' || host === 'localhost'
+}
+
 export function getSiteBaseUrl(): string {
   const envUrl = import.meta.env.VITE_SITE_URL?.trim()
   if (envUrl) return envUrl.replace(/\/$/, '')

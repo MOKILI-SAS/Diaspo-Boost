@@ -86,9 +86,6 @@ export function Footer() {
             <li>
               <Link to="/confidentialite">{t('privacy.title')}</Link>
             </li>
-            <li>
-              <Link to="/admin" className="opacity-60 hover:opacity-100">Espace Admin</Link>
-            </li>
           </ul>
         </div>
         <div>
