@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { ContactForm } from '../features/contact/ContactForm'
@@ -6,6 +7,7 @@ import { TeamCards } from '../features/equipe/TeamCards'
 import { EditionCard } from '../features/sommets/EditionCard'
 import { EDITIONS } from '../data/editions'
 import { isParticiperWaKey, participerWaHref, serviceWaHref } from '../data/whatsapp'
+import { fetchEditions } from '../shared/lib/api'
 import { BodyText, Container, PageHero, Section } from '../shared/ui/Section'
 
 export function MissionSection() {
@@ -120,8 +122,10 @@ export function ParticiperPage() {
 
 export function SommetsPage() {
   const { t } = useTranslation()
-  const past = EDITIONS.filter((e) => e.status === 'past')
-  const upcoming = EDITIONS.filter((e) => e.status === 'upcoming')
+  const editionsQuery = useQuery({ queryKey: ['editions'], queryFn: fetchEditions, initialData: EDITIONS })
+  const editions = editionsQuery.data ?? EDITIONS
+  const past = editions.filter((e) => e.status === 'past')
+  const upcoming = editions.filter((e) => e.status === 'upcoming')
   return (
     <>
       <PageHero kicker={t('sommets.kicker')} title={t('sommets.title')} lead={t('sommets.lead')} />

@@ -13,7 +13,7 @@ export function EditionCard({ edition, showCta = false }: { edition: Edition; sh
     <article className="flex h-full flex-col overflow-hidden rounded-xl border border-base-300 bg-white">
       <div className="relative h-44 w-full overflow-hidden bg-navy sm:h-48">
         <img
-          src={edition.image}
+          src={edition.image || '/editions/agenda-diaspoboost.svg'}
           alt={title}
           width={680}
           height={360}

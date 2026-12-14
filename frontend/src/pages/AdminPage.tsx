@@ -1,32 +1,41 @@
 import { useCallback, useEffect, useState } from 'react'
 import axios from 'axios'
-import { Link } from 'react-router-dom'
 import { Container, PageHero, Section } from '../shared/ui/Section'
+import { isDashDomain } from '../shared/seo/PageSeo'
 import {
   extractApiError,
+  fetchAdminBilans,
   fetchAdminBookings,
   fetchAdminContacts,
+  fetchAdminEditions,
   fetchAdminNews,
   fetchAdminServices,
   fetchAdminSettings,
   fetchAdminSubscribers,
+  fetchMediaAssets,
   fetchOverview,
   loginAdmin,
+  type AdminBilanRecord,
   type AdminContactRecord,
+  type AdminEditionRecord,
   type AdminNewsRecord,
   type AdminOverview,
   type AdminServiceRecord,
   type AdminSettingsRecord,
   type AdminSubscriberRecord,
   type BookingItem,
+  type MediaAssetItem,
 } from '../features/admin/adminApi'
 import { BookingsTab } from '../features/admin/BookingsTab'
+import { EditionsTab } from '../features/admin/EditionsTab'
+import { BilansTab } from '../features/admin/BilansTab'
 import { ServicesTab } from '../features/admin/ServicesTab'
 import { NewsTab } from '../features/admin/NewsTab'
+import { MediaTab } from '../features/admin/MediaTab'
 import { InboxSubscribersTab } from '../features/admin/InboxSubscribersTab'
 import { SettingsTab } from '../features/admin/SettingsTab'
 
-type CmsTab = 'bookings' | 'services' | 'news' | 'inbox' | 'settings'
+type CmsTab = 'bookings' | 'editions' | 'bilans' | 'services' | 'news' | 'media' | 'inbox' | 'settings'
 
 const DEFAULT_ADMIN_EMAIL = 'contact@diaspoboost.com'
 const DEFAULT_DEV_KEY = 'change-me-admin-key-dev'
@@ -48,11 +57,16 @@ export function AdminPage() {
 
   const [overview, setOverview] = useState<AdminOverview | null>(null)
   const [bookings, setBookings] = useState<BookingItem[]>([])
+  const [editions, setEditions] = useState<AdminEditionRecord[]>([])
+  const [bilans, setBilans] = useState<AdminBilanRecord[]>([])
   const [services, setServices] = useState<AdminServiceRecord[]>([])
   const [news, setNews] = useState<AdminNewsRecord[]>([])
+  const [mediaAssets, setMediaAssets] = useState<MediaAssetItem[]>([])
   const [contacts, setContacts] = useState<AdminContactRecord[]>([])
   const [subscribers, setSubscribers] = useState<AdminSubscriberRecord[]>([])
   const [settings, setSettings] = useState<AdminSettingsRecord | null>(null)
+
+  const publicSiteHref = isDashDomain() ? 'https://www.diaspoboost.com' : '/'
 
   const notify = useCallback((msg: string, type: 'success' | 'error' = 'success') => {
     setToast({ msg, type })
@@ -63,19 +77,25 @@ export function AdminPage() {
     setLoading(true)
     setFetchError(null)
     try {
-      const [ov, bk, sv, nw, ct, sb, st] = await Promise.all([
+      const [ov, bk, ed, bl, sv, nw, md, ct, sb, st] = await Promise.all([
         fetchOverview(tokenToUse),
         fetchAdminBookings(tokenToUse),
+        fetchAdminEditions(tokenToUse),
+        fetchAdminBilans(tokenToUse),
         fetchAdminServices(tokenToUse),
         fetchAdminNews(tokenToUse),
+        fetchMediaAssets(tokenToUse),
         fetchAdminContacts(tokenToUse),
         fetchAdminSubscribers(tokenToUse),
         fetchAdminSettings(tokenToUse),
       ])
       setOverview(ov)
       setBookings(bk)
+      setEditions(ed)
+      setBilans(bl)
       setServices(sv)
       setNews(nw)
+      setMediaAssets(md)
       setContacts(ct)
       setSubscribers(sb)
       setSettings(st)
@@ -131,8 +151,11 @@ export function AdminPage() {
     sessionStorage.removeItem('diaspo_admin_auth')
     sessionStorage.removeItem('diaspo_admin_email')
     setBookings([])
+    setEditions([])
+    setBilans([])
     setServices([])
     setNews([])
+    setMediaAssets([])
     setContacts([])
     setSubscribers([])
     setOverview(null)
@@ -145,9 +168,12 @@ export function AdminPage() {
   }, [isAuthenticated, token, loadDashboardData])
 
   const tabs: Array<{ id: CmsTab; label: string; count?: number }> = [
-    { id: 'bookings', label: 'Dossiers & Candidatures', count: bookings.length },
-    { id: 'services', label: 'CMS Services', count: services.length },
-    { id: 'news', label: 'CMS Actualités', count: news.length },
+    { id: 'bookings', label: 'Dossiers', count: bookings.length },
+    { id: 'editions', label: 'Sommets & Agenda', count: editions.length },
+    { id: 'bilans', label: 'Bilans & PDF', count: bilans.length },
+    { id: 'services', label: 'Services', count: services.length },
+    { id: 'news', label: 'Actualités', count: news.length },
+    { id: 'media', label: 'Médiathèque', count: mediaAssets.length },
     { id: 'inbox', label: 'Contacts & Newsletter', count: contacts.length + subscribers.length },
     { id: 'settings', label: 'Vitrine & Hero' },
   ]
@@ -157,7 +183,7 @@ export function AdminPage() {
       <PageHero
         kicker="Administration & CMS"
         title="Dashboard CMS DiaspoBoost"
-        lead="Pilotage complet des services, actualités, candidatures « JE ME LANCE », messages de contact et contenus de la vitrine."
+        lead="Pilotage complet des sommets, images, descriptions, bilans PDF, services, actualités et candidatures."
       />
       <Section className="bg-base-200">
         <Container>
@@ -169,7 +195,7 @@ export function AdminPage() {
                 </span>
                 <h2 className="font-display mt-2 text-2xl font-bold text-navy">Connexion Administrateur</h2>
                 <p className="mt-1 text-xs text-neutral/70">
-                  Gestion du contenu, des candidatures et de la messagerie officielle.
+                  Gestion des images, descriptions, bilans PDF et candidatures DiaspoBoost.
                 </p>
               </div>
 
@@ -229,10 +255,7 @@ export function AdminPage() {
           ) : (
             <div className="space-y-6">
               {toast ? (
-                <div
-                  className={`toast toast-top toast-end z-50`}
-                  role="status"
-                >
+                <div className="toast toast-top toast-end z-50" role="status">
                   <div className={`alert text-xs text-white shadow-lg ${toast.type === 'error' ? 'alert-error' : 'alert-success'}`}>
                     <span>{toast.msg}</span>
                   </div>
@@ -251,9 +274,14 @@ export function AdminPage() {
                   </h2>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <Link to="/" target="_blank" className="btn btn-outline btn-sm rounded-full text-xs">
+                  <a
+                    href={publicSiteHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn btn-outline btn-sm rounded-full text-xs"
+                  >
                     Voir le site public ↗
-                  </Link>
+                  </a>
                   <button
                     type="button"
                     onClick={() => void loadDashboardData(token)}
@@ -273,7 +301,7 @@ export function AdminPage() {
               </div>
 
               {/* KPIs */}
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+              <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-6">
                 <div className="rounded-xl border border-base-300 bg-white p-4 shadow-sm">
                   <p className="text-[11px] uppercase text-neutral/50 font-semibold">Candidatures</p>
                   <p className="font-display mt-1 text-3xl font-black text-navy">
@@ -284,12 +312,26 @@ export function AdminPage() {
                   </p>
                 </div>
                 <div className="rounded-xl border border-base-300 bg-white p-4 shadow-sm">
+                  <p className="text-[11px] uppercase text-neutral/50 font-semibold">Sommets & Agenda</p>
+                  <p className="font-display mt-1 text-3xl font-black text-navy">
+                    {overview?.editionsTotal ?? editions.length}
+                  </p>
+                  <p className="mt-1 text-[11px] text-neutral/60">éditions gérées</p>
+                </div>
+                <div className="rounded-xl border border-base-300 bg-white p-4 shadow-sm">
+                  <p className="text-[11px] uppercase text-neutral/50 font-semibold">Bilans & PDF</p>
+                  <p className="font-display mt-1 text-3xl font-black text-navy">
+                    {overview?.bilansTotal ?? bilans.length}
+                  </p>
+                  <p className="mt-1 text-[11px] text-neutral/60">documents publiés</p>
+                </div>
+                <div className="rounded-xl border border-base-300 bg-white p-4 shadow-sm">
                   <p className="text-[11px] uppercase text-neutral/50 font-semibold">Services CMS</p>
                   <p className="font-display mt-1 text-3xl font-black text-navy">
                     {overview?.servicesActive ?? services.filter((s) => s.isActive).length}
                     <span className="text-sm font-medium text-neutral/40"> / {overview?.servicesTotal ?? services.length}</span>
                   </p>
-                  <p className="mt-1 text-[11px] text-neutral/60">actifs sur le site</p>
+                  <p className="mt-1 text-[11px] text-neutral/60">actifs</p>
                 </div>
                 <div className="rounded-xl border border-base-300 bg-white p-4 shadow-sm">
                   <p className="text-[11px] uppercase text-neutral/50 font-semibold">Actualités</p>
@@ -300,18 +342,9 @@ export function AdminPage() {
                   <p className="mt-1 text-[11px] text-neutral/60">publiées</p>
                 </div>
                 <div className="rounded-xl border border-base-300 bg-white p-4 shadow-sm">
-                  <p className="text-[11px] uppercase text-neutral/50 font-semibold">Messages Contact</p>
-                  <p className="font-display mt-1 text-3xl font-black text-navy">
-                    {overview?.contactsTotal ?? contacts.length}
-                  </p>
-                  <p className="mt-1 text-[11px] text-neutral/60">reçus via /equipe-contact</p>
-                </div>
-                <div className="rounded-xl border border-base-300 bg-white p-4 shadow-sm">
-                  <p className="text-[11px] uppercase text-neutral/50 font-semibold">Abonnés Newsletter</p>
-                  <p className="font-display mt-1 text-3xl font-black text-magenta">
-                    {overview?.subscribersTotal ?? subscribers.length}
-                  </p>
-                  <p className="mt-1 text-[11px] text-neutral/60">consentements actifs</p>
+                  <p className="text-[11px] uppercase text-neutral/50 font-semibold">Médiathèque</p>
+                  <p className="font-display mt-1 text-3xl font-black text-magenta">{mediaAssets.length}</p>
+                  <p className="mt-1 text-[11px] text-neutral/60">images & PDFs</p>
                 </div>
               </div>
 
@@ -353,10 +386,31 @@ export function AdminPage() {
                 />
               ) : null}
 
+              {activeTab === 'editions' ? (
+                <EditionsTab
+                  token={token}
+                  editions={editions}
+                  assets={mediaAssets}
+                  onReload={() => loadDashboardData(token)}
+                  onNotify={notify}
+                />
+              ) : null}
+
+              {activeTab === 'bilans' ? (
+                <BilansTab
+                  token={token}
+                  bilans={bilans}
+                  assets={mediaAssets}
+                  onReload={() => loadDashboardData(token)}
+                  onNotify={notify}
+                />
+              ) : null}
+
               {activeTab === 'services' ? (
                 <ServicesTab
                   token={token}
                   services={services}
+                  assets={mediaAssets}
                   onReload={() => loadDashboardData(token)}
                   onNotify={notify}
                 />
@@ -366,6 +420,15 @@ export function AdminPage() {
                 <NewsTab
                   token={token}
                   news={news}
+                  onReload={() => loadDashboardData(token)}
+                  onNotify={notify}
+                />
+              ) : null}
+
+              {activeTab === 'media' ? (
+                <MediaTab
+                  token={token}
+                  assets={mediaAssets}
                   onReload={() => loadDashboardData(token)}
                   onNotify={notify}
                 />

@@ -84,4 +84,8 @@
   - Extension du backend (`storeTypes.ts`, `jsonStore.ts`, `prismaStore.ts`, `schemas.ts`, `admin/router.ts`, `settings/router.ts`) : CRUD complet Services (FR/EN), CRUD Actualités (publiés/brouillons), changement de statut & suppression des candidatures, gestion des messages Contact et abonnés Newsletter, réglages CMS Hero/Bannière (`GET/PUT /api/v1/settings`), correction CORS (PUT/PATCH/DELETE + `Authorization`) et email contact (`contact@diaspoboost.com`).
   - Refonte modulaire de `/admin` (`BookingsTab`, `ServicesTab`, `NewsTab`, `InboxSubscribersTab`, `SettingsTab`) avec KPIs live, modales d'édition bilingues, recherche/filtres et export CSV.
 - **Déploiement VPS Hostinger :**
-  - Ajout de `deploy/hostinger-vps-deploy.sh`, mise à jour de `backend/nginx-sample.conf` (UTF-8, proxy `/api/`, SPA fallback) et rédaction de `DEPLOY-HOSTINGER-VPS.md`.
+  - Ajout de `deploy/hostinger-vps-deploy.sh`, mise à jour de `backend/nginx-sample.conf` (UTF-8, proxy `/api/`, `/uploads/`, `client_max_body_size 35M`, blocs `www.diaspoboost.com` et `dash.diaspoboost.com`) et rédaction de `DEPLOY-HOSTINGER-VPS.md`.
+- **CMS Éditions, Bilans PDF, Images & Médiathèque (`dash.diaspoboost.com`) :**
+  - Extension complète du backend (`editions`, `bilans`, `upload` Multer images/PDFs dans `uploads/` avec exposition `/uploads/`, et `listAllMedia`/`deleteUploadedMedia`).
+  - Ajout des onglets CMS `Sommets & Agenda`, `Bilans & PDF`, `Médiathèque` + champ d'upload/sélection/suppression `MediaField` dans `/admin`, et détection du sous-domaine `dash.diaspoboost.com` sur la route racine.
+  - Mise à jour de toutes les URLs SEO/AEO/LLM (`robots.txt`, `sitemap.xml`, `llms.txt`, `index.html`, `PageSeo.tsx`) vers `https://www.diaspoboost.com`.

@@ -1,4 +1,6 @@
 import axios from 'axios'
+import { BILANS, type BilanDoc } from '../../data/bilans'
+import { EDITIONS, type Edition } from '../../data/editions'
 import type { BookingCreated, BookingPublic, NewsDto, ServiceDto } from '../types/api'
 import {
   makeReference,
@@ -21,59 +23,102 @@ const base = liveBase()
 
 export const api = axios.create({
   baseURL: base ? `${base}/api/v1` : '/api/v1',
-  timeout: 15000,
+  timeout: 12000,
   headers: { 'Content-Type': 'application/json' },
 })
 
+function isJsonEnvelope(payload: unknown): payload is { data: unknown } {
+  return typeof payload === 'object' && payload !== null && 'data' in payload
+}
+
 export function setApiLang(lang: string): void {
-  if (!base) return
   api.defaults.headers.common['Accept-Language'] = lang
 }
 
 export async function fetchServices(): Promise<ServiceDto[]> {
-  if (!base) return staticServices()
   try {
     const { data } = await api.get<{ data: ServiceDto[] }>('/services')
-    return data.data
+    if (isJsonEnvelope(data) && Array.isArray(data.data)) return data.data
   } catch {
-    return staticServices()
+    /* fallback vers catalogue statique */
   }
+  return staticServices()
 }
 
 export async function fetchService(slug: string): Promise<ServiceDto> {
-  if (!base) {
-    const row = staticService(slug)
-    if (!row) throw new Error('NOT_FOUND')
-    return row
+  try {
+    const { data } = await api.get<{ data: ServiceDto }>(`/services/${slug}`)
+    if (isJsonEnvelope(data) && data.data) return data.data
+  } catch {
+    /* fallback vers catalogue statique */
   }
-  const { data } = await api.get<{ data: ServiceDto }>(`/services/${slug}`)
-  return data.data
+  const row = staticService(slug)
+  if (!row) throw new Error('NOT_FOUND')
+  return row
 }
 
 export async function fetchNews(type?: 'communique' | 'alerte'): Promise<NewsDto[]> {
-  if (!base) return staticNews(type)
   try {
     const { data } = await api.get<{ data: NewsDto[] }>('/news', { params: type ? { type } : undefined })
-    return data.data
+    if (isJsonEnvelope(data) && Array.isArray(data.data)) return data.data
   } catch {
-    return staticNews(type)
+    /* fallback vers catalogue statique */
   }
+  return staticNews(type)
 }
 
 export async function fetchNewsItem(slug: string): Promise<NewsDto> {
-  if (!base) {
-    const row = staticNewsItem(slug)
-    if (!row) throw new Error('NOT_FOUND')
-    return row
+  try {
+    const { data } = await api.get<{ data: NewsDto }>(`/news/${slug}`)
+    if (isJsonEnvelope(data) && data.data) return data.data
+  } catch {
+    /* fallback vers catalogue statique */
   }
-  const { data } = await api.get<{ data: NewsDto }>(`/news/${slug}`)
-  return data.data
+  const row = staticNewsItem(slug)
+  if (!row) throw new Error('NOT_FOUND')
+  return row
+}
+
+export async function fetchEditions(): Promise<Edition[]> {
+  try {
+    const { data } = await api.get<{ data: Edition[] }>('/editions')
+    if (isJsonEnvelope(data) && Array.isArray(data.data)) return data.data
+  } catch {
+    /* fallback vers données statiques */
+  }
+  return EDITIONS
+}
+
+export async function fetchBilans(): Promise<BilanDoc[]> {
+  try {
+    const { data } = await api.get<{ data: BilanDoc[] }>('/bilans')
+    if (isJsonEnvelope(data) && Array.isArray(data.data)) return data.data
+  } catch {
+    /* fallback vers données statiques */
+  }
+  return BILANS
+}
+
+export async function fetchBilan(slug: string): Promise<BilanDoc> {
+  try {
+    const { data } = await api.get<{ data: BilanDoc }>(`/bilans/${slug}`)
+    if (isJsonEnvelope(data) && data.data) return data.data
+  } catch {
+    /* fallback vers données statiques */
+  }
+  const row = BILANS.find((b) => b.slug === slug)
+  if (!row) throw new Error('NOT_FOUND')
+  return row
 }
 
 export async function createBooking(payload: Record<string, unknown>): Promise<BookingCreated> {
-  if (base) {
+  try {
     const { data } = await api.post<BookingCreated>('/bookings', payload)
-    return data
+    if (data && typeof data === 'object' && 'reference' in data) return data
+  } catch (err) {
+    if (base && axios.isAxiosError(err) && err.response && err.response.status < 500) {
+      throw err
+    }
   }
   const createdAt = new Date().toISOString()
   const reference = makeReference()
@@ -109,9 +154,11 @@ export async function createBooking(payload: Record<string, unknown>): Promise<B
 }
 
 export async function fetchBooking(reference: string): Promise<BookingPublic> {
-  if (base) {
+  try {
     const { data } = await api.get<{ data: BookingPublic }>(`/bookings/${reference}`)
-    return data.data
+    if (isJsonEnvelope(data) && data.data) return data.data
+  } catch {
+    /* fallback local */
   }
   const local = readLocalBooking(reference)
   if (!local) throw new Error('NOT_FOUND')
@@ -119,9 +166,13 @@ export async function fetchBooking(reference: string): Promise<BookingPublic> {
 }
 
 export async function subscribeNewsletter(email: string, consent: boolean): Promise<{ created: boolean }> {
-  if (base) {
+  try {
     const { data } = await api.post<{ created: boolean }>('/newsletter', { email, consent, source: 'footer' })
-    return data
+    if (data && typeof data === 'object' && 'created' in data) return data
+  } catch (err) {
+    if (base && axios.isAxiosError(err) && err.response && err.response.status < 500) {
+      throw err
+    }
   }
   await postNetlifyForm('newsletter', { email, consent: consent ? 'true' : 'false' })
   return { created: true }
@@ -147,17 +198,15 @@ export async function submitRdv(payload: Record<string, unknown>): Promise<Booki
     telegram: String(payload.telegram ?? ''),
     message: String(payload.message ?? ''),
   }
-  if (base) {
-    try {
-      const { data } = await api.post<BookingCreated>('/bookings', {
-        ...payload,
-        serviceSlug: payload.serviceSlug,
-        consent: true,
-      })
-      return data
-    } catch {
-      /* fallback Netlify / local */
-    }
+  try {
+    const { data } = await api.post<BookingCreated>('/bookings', {
+      ...payload,
+      serviceSlug: payload.serviceSlug,
+      consent: true,
+    })
+    if (data && typeof data === 'object' && 'reference' in data) return data
+  } catch {
+    /* fallback Netlify / local */
   }
   try {
     await postNetlifyForm('rdv', fields)
@@ -179,9 +228,13 @@ export async function submitRdv(payload: Record<string, unknown>): Promise<Booki
 }
 
 export async function sendContact(payload: Record<string, unknown>): Promise<void> {
-  if (base) {
-    await api.post('/contact', payload)
-    return
+  try {
+    const { data } = await api.post('/contact', payload)
+    if (data && typeof data === 'object' && 'ok' in data) return
+  } catch (err) {
+    if (base && axios.isAxiosError(err) && err.response && err.response.status < 500) {
+      throw err
+    }
   }
   await postNetlifyForm('contact', {
     fullName: String(payload.fullName ?? ''),
@@ -207,11 +260,11 @@ export interface SiteSettingsDto {
 }
 
 export async function fetchSiteSettings(): Promise<SiteSettingsDto | null> {
-  if (!base) return null
   try {
     const { data } = await api.get<{ data: SiteSettingsDto }>('/settings')
-    return data.data
+    if (isJsonEnvelope(data) && data.data) return data.data as SiteSettingsDto
   } catch {
-    return null
+    /* fallback par défaut locales */
   }
+  return null
 }

@@ -1,16 +1,26 @@
+import { useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { QRCodeSVG } from 'qrcode.react'
 import { getBilan } from '../data/bilans'
+import { fetchBilan } from '../shared/lib/api'
 import { loc } from '../shared/lib/locale'
 import { useDetailSeo } from '../shared/seo/PageSeo'
-import { Container, PageHero, Section } from '../shared/ui/Section'
+import { Container, PageHero, Section, Spinner } from '../shared/ui/Section'
 
 export function BilanReaderPage() {
   const { slug } = useParams()
   const { t, i18n } = useTranslation()
-  const doc = getBilan(slug)
+  const localDoc = getBilan(slug)
+  const query = useQuery({
+    queryKey: ['bilan', slug],
+    queryFn: () => fetchBilan(slug ?? ''),
+    enabled: Boolean(slug),
+    initialData: localDoc,
+    retry: false,
+  })
+  const doc = query.data
   const lang = i18n.language
   useDetailSeo(
     doc
@@ -23,9 +33,10 @@ export function BilanReaderPage() {
   const pdfUrl = useMemo(() => {
     if (!doc) return ''
     if (typeof window === 'undefined') return doc.file
-    return `${window.location.origin}${doc.file}`
+    return doc.file.startsWith('http') ? doc.file : `${window.location.origin}${doc.file}`
   }, [doc])
 
+  if (query.isLoading && !doc) return <Spinner label={t('common.loading')} />
   if (!doc) return <Navigate to="/bilans" replace />
 
   return (

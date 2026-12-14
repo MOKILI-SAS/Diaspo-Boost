@@ -16,6 +16,7 @@ export interface ServiceDto {
   slug: string
   category: string
   isActive: boolean
+  image?: string
   title: string
   summary: string
   description: string

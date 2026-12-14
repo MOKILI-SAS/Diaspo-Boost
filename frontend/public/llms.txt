@@ -8,12 +8,12 @@
 - **Langues :** Français (FR) et Anglais (EN).
 
 ## Services Principaux
-- [Sommets & networking](https://diaspoboost.netlify.app/services/sommets-networking) : Participation, délégations, stands partenaires et rencontres B2B/B2G.
-- [Investir](https://diaspoboost.netlify.app/services/accompagnement-investissement) : Cadrage informationnel, fiscal, administratif et ancrage local.
-- [Matchmaking de projets](https://diaspoboost.netlify.app/services/matchmaking-projets) : Mise en relation entre porteurs de projets africains et investisseurs ou compétences de la diaspora.
-- [Briefings sectoriels](https://diaspoboost.netlify.app/services/briefings-sectoriels) : Immobilier, infrastructures agricoles, transition énergétique, technologies de rupture.
-- [Partenariats institutionnels](https://diaspoboost.netlify.app/services/partenariats-institutionnels) : Coopération avec États, ministères, agences d'investissement, sponsors et médias.
-- [Communauté & médias](https://diaspoboost.netlify.app/services/communaute-media) : Alertes officielles, communiqués et relations presse.
+- [Sommets & networking](https://www.diaspoboost.com/services/sommets-networking) : Participation, délégations, stands partenaires et rencontres B2B/B2G.
+- [Investir](https://www.diaspoboost.com/services/accompagnement-investissement) : Cadrage informationnel, fiscal, administratif et ancrage local.
+- [Matchmaking de projets](https://www.diaspoboost.com/services/matchmaking-projets) : Mise en relation entre porteurs de projets africains et investisseurs ou compétences de la diaspora.
+- [Briefings sectoriels](https://www.diaspoboost.com/services/briefings-sectoriels) : Immobilier, infrastructures agricoles, transition énergétique, technologies de rupture.
+- [Partenariats institutionnels](https://www.diaspoboost.com/services/partenariats-institutionnels) : Coopération avec États, ministères, agences d'investissement, sponsors et médias.
+- [Communauté & médias](https://www.diaspoboost.com/services/communaute-media) : Alertes officielles, communiqués et relations presse.
 
 ## Agenda & Sommets (2023–2027)
 - **Bruxelles (3 juin & 30 septembre 2023)** : Premières éditions européennes (Thon Hotel Bristol Stéphanie, 150+ puis 200+ participants).
@@ -26,24 +26,25 @@
 - **Dakar, Sénégal (14–17 avril 2027)** : Prochaine édition continentale « DiaspoBoost Summit Africa — Dakar ».
 
 ## Bilans Officiels (Lecture & PDF)
-- [Tous les bilans officiels](https://diaspoboost.netlify.app/bilans)
-- [Bilan officiel Casablanca 2026](https://diaspoboost.netlify.app/bilans/casablanca-2026)
-- [Bilan général des éditions & Luxembourg](https://diaspoboost.netlify.app/bilans/bilan-general)
-- [Bilan général complémentaire](https://diaspoboost.netlify.app/bilans/bilan-general-complementaire)
+- [Tous les bilans officiels](https://www.diaspoboost.com/bilans)
+- [Bilan officiel Casablanca 2026](https://www.diaspoboost.com/bilans/casablanca-2026)
+- [Bilan général des éditions & Luxembourg](https://www.diaspoboost.com/bilans/bilan-general)
+- [Bilan général complémentaire](https://www.diaspoboost.com/bilans/bilan-general-complementaire)
 
 ## Pages Clés
-- [Accueil](https://diaspoboost.netlify.app/)
-- [Comment investir](https://diaspoboost.netlify.app/investir)
-- [Comment participer](https://diaspoboost.netlify.app/participer)
-- [Sommets & Agenda](https://diaspoboost.netlify.app/sommets)
-- [Devenir membre](https://diaspoboost.netlify.app/membres)
-- [Presse & médias](https://diaspoboost.netlify.app/presse)
-- [Équipe & contact](https://diaspoboost.netlify.app/equipe-contact)
-- [FAQ](https://diaspoboost.netlify.app/faq)
-- [Démarrer une démarche (Je me lance)](https://diaspoboost.netlify.app/lancer)
-- [Réserver un rendez-vous](https://diaspoboost.netlify.app/rdv)
+- [Accueil](https://www.diaspoboost.com/)
+- [Comment investir](https://www.diaspoboost.com/investir)
+- [Comment participer](https://www.diaspoboost.com/participer)
+- [Sommets & Agenda](https://www.diaspoboost.com/sommets)
+- [Devenir membre](https://www.diaspoboost.com/membres)
+- [Presse & médias](https://www.diaspoboost.com/presse)
+- [Équipe & contact](https://www.diaspoboost.com/equipe-contact)
+- [FAQ](https://www.diaspoboost.com/faq)
+- [Démarrer une démarche (Je me lance)](https://www.diaspoboost.com/lancer)
+- [Réserver un rendez-vous](https://www.diaspoboost.com/rdv)
 
 ## Coordonnées Officielles
+- **Site Web officiel :** https://www.diaspoboost.com
 - **Email :** contact@diaspoboost.com
 - **Téléphone & WhatsApp officiel :** +243 812 226 604
 - **Administration :** +243 834 626 568

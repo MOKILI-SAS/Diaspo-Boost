@@ -152,6 +152,49 @@ describe('API smoke & CMS', () => {
     const overviewRes = await request(app).get('/api/v1/admin/overview').set(headers)
     expect(overviewRes.status).toBe(200)
     expect(overviewRes.body.data.servicesTotal).toBeGreaterThanOrEqual(7)
+    expect(overviewRes.body.data.editionsTotal).toBeGreaterThanOrEqual(9)
+    expect(overviewRes.body.data.bilansTotal).toBeGreaterThanOrEqual(3)
+
+    // Editions CRUD
+    const edRes = await request(app).post('/api/v1/admin/editions').set(headers).send({
+      id: 'abidjan-2027-test',
+      status: 'upcoming',
+      date: { fr: '10 juin 2027', en: '10 June 2027' },
+      title: { fr: 'Test Abidjan', en: 'Abidjan Test' },
+      place: { fr: 'Abidjan', en: 'Abidjan' },
+      text: { fr: 'Description test Abidjan.', en: 'Abidjan test description.' },
+      image: '/editions/dakar-2027.jpg',
+    })
+    expect(edRes.status).toBe(201)
+    const publicEds = await request(app).get('/api/v1/editions')
+    expect((publicEds.body.data as Array<{ id: string }>).some((e) => e.id === 'abidjan-2027-test')).toBe(true)
+    expect((await request(app).delete('/api/v1/admin/editions/abidjan-2027-test').set(headers)).status).toBe(200)
+
+    // Bilans CRUD + Media Upload/Delete
+    const upPdf = await request(app)
+      .post('/api/v1/admin/upload?kind=pdf')
+      .set(headers)
+      .attach('file', Buffer.from('%PDF-1.4 test'), 'test-bilan.pdf')
+    expect(upPdf.status).toBe(201)
+    const uploadedPdfUrl = upPdf.body.data.url as string
+    const uploadedPdfName = upPdf.body.data.filename as string
+    expect(uploadedPdfUrl).toMatch(/^\/uploads\/pdfs\/test-bilan-.*\.pdf$/)
+
+    const bilRes = await request(app).post('/api/v1/admin/bilans').set(headers).send({
+      slug: 'bilan-test-cms',
+      file: uploadedPdfUrl,
+      pages: 12,
+      kicker: { fr: 'Test', en: 'Test' },
+      title: { fr: 'Bilan Test', en: 'Test Report' },
+      subtitle: { fr: 'Sous-titre test', en: 'Test subtitle' },
+      meta: { fr: '12 pages', en: '12 pages' },
+      extractLead: { fr: 'Extrait test du bilan PDF.', en: 'Test PDF report extract.' },
+      sections: [],
+    })
+    expect(bilRes.status).toBe(201)
+    expect((await request(app).get('/api/v1/bilans/bilan-test-cms')).status).toBe(200)
+    expect((await request(app).delete('/api/v1/admin/bilans/bilan-test-cms').set(headers)).status).toBe(200)
+    expect((await request(app).delete(`/api/v1/admin/media/pdfs/${uploadedPdfName}`).set(headers)).status).toBe(200)
 
     const delNews = await request(app).delete(`/api/v1/admin/news/${newsId}`).set(headers)
     expect(delNews.status).toBe(200)

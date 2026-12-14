@@ -9,6 +9,9 @@ coverage
 *.mp4
 !frontend/public/media/hero.mp4
 backend/data/runtime.json
+backend/data/cms-extra.json
+backend/data/settings.json
+backend/uploads/
 .vscode
 .idea
 *.tsbuildinfo

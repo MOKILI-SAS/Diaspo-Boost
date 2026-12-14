@@ -1,5 +1,6 @@
 import { Navigate, createBrowserRouter } from 'react-router-dom'
 import { SiteLayout } from '../features/layout/SiteLayout'
+import { isDashDomain } from '../shared/seo/PageSeo'
 import { AdminPage } from '../pages/AdminPage'
 import { BilanReaderPage } from '../pages/BilanReaderPage'
 import { BilansPage } from '../pages/BilansPage'
@@ -29,7 +30,7 @@ export const router = createBrowserRouter([
     path: '/',
     element: <SiteLayout />,
     children: [
-      { index: true, element: <HomePage /> },
+      { index: true, element: isDashDomain() ? <AdminPage /> : <HomePage /> },
       { path: 'lancer', element: <LancerPage /> },
       { path: 'demarche', element: <Navigate to="/lancer" replace /> },
       { path: 'admin', element: <AdminPage /> },

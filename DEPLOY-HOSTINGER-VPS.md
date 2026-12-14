@@ -1,92 +1,69 @@
-# Guide de déploiement & mise à jour — VPS Hostinger (MOKILI H03 / H04)
+# Mise à jour en production — VPS Hostinger (`www.diaspoboost.com` & `dash.diaspoboost.com`)
 
-Ce guide explique comment pousser et déployer la mise à jour **DiaspoBoost (SEO/AEO + Backend Express + Dashboard CMS + Vitrine React)** sur votre VPS Hostinger.
+Votre site public est déjà en ligne sur votre VPS Hostinger (`www.diaspoboost.com`). Ce guide couvre la mise à jour directe vers la nouvelle version avec **Référencement SEO/AEO/LLM**, **Dashboard CMS complet (images, descriptions, sommets, bilans PDF)** et le sous-domaine dédié **`dash.diaspoboost.com`**.
 
 ---
 
-## 1. Pré-requis sur le VPS Hostinger (première installation uniquement)
+## 1. Pré-requis DNS pour `dash.diaspoboost.com`
+
+Dans la zone DNS de `diaspoboost.com` (Hostinger hPanel ou votre registrar) :
+- Ajoutez un enregistrement **`A`** :
+  - **Nom / Host :** `dash`
+  - **Pointe vers :** l’adresse IPv4 de votre VPS Hostinger (la même IP que `www.diaspoboost.com`)
+  - **TTL :** `300` (ou défaut)
+
+---
+
+## 2. Configuration `.env` sur le VPS
 
 Connectez-vous en SSH à votre VPS Hostinger :
 ```bash
 ssh root@VOTRE_IP_HOSTINGER
 ```
 
-Si ce n'est pas encore installé sur le VPS :
-```bash
-# Node.js 20 LTS + Git + Nginx + PM2
-curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
-sudo apt-get update && sudo apt-get install -y nodejs git nginx certbot python3-certbot-nginx
-sudo npm install -g pm2
-```
-
-Cloner le dépôt dans `/var/www/diaspo-boost` :
-```bash
-sudo mkdir -p /var/www
-cd /var/www
-git clone https://github.com/MOKILI-SAS/Diaspo-Boost.git diaspo-boost
-cd /var/www/diaspo-boost
-```
-
----
-
-## 2. Configuration des variables d'environnement (`.env`)
-
-### Backend (`/var/www/diaspo-boost/backend/.env`)
+Vérifiez / mettez à jour `backend/.env` dans le dossier du projet sur votre VPS (ex: `/var/www/diaspo-boost/backend/.env`) :
 ```env
 NODE_ENV=production
 PORT=4080
 DB_DRIVER=file
-# Ou pour MySQL 8 :
+# Ou MySQL 8 si déjà actif :
 # DB_DRIVER=mysql
 # DATABASE_URL=mysql://diaspoboost:MOT_DE_PASSE@127.0.0.1:3306/diaspoboost
 
-FRONTEND_ORIGIN=https://diaspoboost.com,https://www.diaspoboost.com,https://diaspoboost.netlify.app
+FRONTEND_ORIGIN=https://www.diaspoboost.com,https://diaspoboost.com,https://dash.diaspoboost.com
 ADMIN_API_KEY=remplacer-par-une-cle-secrete-longue
 ADMIN_EMAIL=contact@diaspoboost.com
 ADMIN_PASSWORD=DiaspoBoost2026!
 SMTP_FROM=DiaspoBoost <contact@diaspoboost.com>
 ```
 
-### Frontend (`/var/www/diaspo-boost/frontend/.env.production`)
-- **Si Frontend + Backend sont sur le même VPS Hostinger (recommandé avec Nginx ci-dessous) :**
-  Laissez `VITE_API_URL` pointant vers `https://diaspoboost.com` (ou votre domaine configuré) afin que `/api/v1/...` passe directement par le proxy Nginx `/api/` :
-  ```env
-  VITE_API_URL=https://diaspoboost.com
-  VITE_HERO_VIDEO=/media/hero.mp4
-  VITE_SITE_URL=https://diaspoboost.com
-  ```
-- **Si Frontend est sur Netlify et Backend sur `api.diaspoboost.com` (Hybride H04) :**
-  ```env
-  VITE_API_URL=https://api.diaspoboost.com
-  VITE_HERO_VIDEO=/media/hero.mp4
-  VITE_SITE_URL=https://diaspoboost.com
-  ```
+> **Note importante :** `frontend/.env.production` utilise désormais un chemin relatif `/api/v1` et `/uploads/`, ce qui permet à `www.diaspoboost.com` ET `dash.diaspoboost.com` de partager la même API et la même médiathèque sans erreur CORS !
 
 ---
 
-## 3. Configuration Nginx + SSL (HTTPS)
+## 3. Mettre à jour Nginx (support `www.diaspoboost.com` + `dash.diaspoboost.com` + Upload 35 Mo)
 
-Copiez la configuration modèle fournie dans le repo :
+Le fichier modèle [`backend/nginx-sample.conf`](backend/nginx-sample.conf) inclut :
+- Le bloc serveur `www.diaspoboost.com` / `diaspoboost.com` (avec `llms.txt`, `robots.txt`, `sitemap.xml`, proxy `/api/` et `/uploads/`)
+- Le bloc serveur `dash.diaspoboost.com` (avec `X-Robots-Tag: noindex, nofollow`, proxy `/api/` et `/uploads/`)
+- `client_max_body_size 35M;` pour permettre le téléversement de bilans PDF volumineux et d'images haute définition depuis le dashboard.
+
+Appliquer la configuration et générer le certificat SSL pour `dash.diaspoboost.com` :
 ```bash
 sudo cp /var/www/diaspo-boost/backend/nginx-sample.conf /etc/nginx/sites-available/diaspoboost
 sudo ln -sf /etc/nginx/sites-available/diaspoboost /etc/nginx/sites-enabled/diaspoboost
 sudo nginx -t && sudo systemctl reload nginx
 
-# Activer HTTPS gratuit via Let's Encrypt :
-sudo certbot --nginx -d diaspoboost.com -d www.diaspoboost.com -d api.diaspoboost.com
+# Certificat HTTPS SSL pour le domaine principal et le dashboard :
+sudo certbot --nginx -d www.diaspoboost.com -d diaspoboost.com -d dash.diaspoboost.com
 ```
 
 ---
 
-## 4. Pousser une mise à jour en 1 commande (à chaque `git push`)
+## 4. Pousser la mise à jour sur le VPS en 1 commande
 
-Une fois le dépôt initialisé sur votre VPS Hostinger, exécutez simplement :
+Depuis votre VPS (ou via SSH en adaptant `APP_DIR` si votre projet est dans un autre dossier que `/var/www/diaspo-boost`) :
 
-```bash
-ssh root@VOTRE_IP_HOSTINGER "bash /var/www/diaspo-boost/deploy/hostinger-vps-deploy.sh"
-```
-
-Ou directement connecté sur le VPS :
 ```bash
 cd /var/www/diaspo-boost
 git pull origin master
@@ -94,10 +71,19 @@ chmod +x deploy/hostinger-vps-deploy.sh
 ./deploy/hostinger-vps-deploy.sh
 ```
 
-Ce script effectue automatiquement :
+Le script automatise :
 1. `git pull origin master`
-2. `npm ci && npx prisma generate && npm run build` (Backend)
+2. `npm ci && npx prisma generate && npm run build` (Backend + dossier `uploads/` conservé)
 3. `npm ci && npm run build` (Frontend + SEO `robots.txt`, `sitemap.xml`, `llms.txt`)
-4. Redémarrage sans coupure de `diaspo-boost-api` sous **PM2**
+4. Redémarrage de `diaspo-boost-api` sous **PM2** (`pm2 restart diaspo-boost-api --update-env`)
 5. Rechargement de **Nginx**
-6. Vérification de santé sur `http://127.0.0.1:4080/api/v1/health`
+6. Vérification automatique de `http://127.0.0.1:4080/api/v1/health`
+
+---
+
+## 5. Accès Production après mise à jour
+
+- **Site Public :** `https://www.diaspoboost.com/`
+- **Dashboard CMS :** `https://dash.diaspoboost.com/` *(et aussi `https://www.diaspoboost.com/admin`)*
+- **Identifiant :** `contact@diaspoboost.com`
+- **Mot de passe :** `DiaspoBoost2026!`

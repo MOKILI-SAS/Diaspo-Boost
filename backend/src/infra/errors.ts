@@ -20,3 +20,7 @@ export function conflict(message: string): HttpError {
 export function unauthorized(message = 'Accès non autorisé'): HttpError {
   return new HttpError(401, 'UNAUTHORIZED', message)
 }
+
+export function badRequest(message = 'Requête invalide'): HttpError {
+  return new HttpError(400, 'BAD_REQUEST', message)
+}

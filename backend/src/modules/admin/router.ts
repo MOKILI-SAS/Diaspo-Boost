@@ -1,11 +1,17 @@
+import path from 'node:path'
 import { Router } from 'express'
 import rateLimit from 'express-rate-limit'
 import type { Env } from '../../infra/env.js'
-import { unauthorized } from '../../infra/errors.js'
+import { badRequest, unauthorized } from '../../infra/errors.js'
 import type { DataStore } from '../../infra/storeTypes.js'
+import { deleteUploadedMedia, listAllMedia, uploadMiddleware } from '../../infra/uploads.js'
 import { maskEmail } from '../../lib/ids.js'
 import {
+  bilanBodySchema,
+  bilanUpdateSchema,
   bookingStatusBodySchema,
+  editionBodySchema,
+  editionUpdateSchema,
   newsBodySchema,
   newsUpdateSchema,
   serviceBodySchema,
@@ -57,10 +63,12 @@ export function adminRouter(store: DataStore, env: Env): Router {
 
   router.get('/overview', async (_req, res, next) => {
     try {
-      const [bookings, services, news, contacts, subscribers, settings] = await Promise.all([
+      const [bookings, services, news, editions, bilans, contacts, subscribers, settings] = await Promise.all([
         store.listBookings(),
         store.listAllServices(),
         store.listAllNews(),
+        store.listEditions(),
+        store.listBilans(),
         store.listContacts(),
         store.listSubscribers(),
         store.getSettings(),
@@ -73,11 +81,51 @@ export function adminRouter(store: DataStore, env: Env): Router {
           servicesTotal: services.length,
           newsPublished: news.filter((n) => n.isPublished).length,
           newsTotal: news.length,
+          editionsTotal: editions.length,
+          bilansTotal: bilans.length,
           contactsTotal: contacts.length,
           subscribersTotal: subscribers.filter((s) => s.isActive).length,
           settingsUpdatedAt: settings.updatedAt,
         },
       })
+    } catch (err) {
+      next(err)
+    }
+  })
+
+  // Media Upload & Listing (Images + PDFs)
+  router.get('/media', (_req, res, next) => {
+    try {
+      res.json({ data: listAllMedia() })
+    } catch (err) {
+      next(err)
+    }
+  })
+
+  router.post('/upload', uploadMiddleware.single('file'), (req, res, next) => {
+    try {
+      const file = req.file
+      if (!file) throw badRequest('Aucun fichier reçu.')
+      const ext = path.extname(file.filename).toLowerCase()
+      const kind = ext === '.pdf' ? 'pdfs' : 'images'
+      res.status(201).json({
+        data: {
+          url: `/uploads/${kind}/${file.filename}`,
+          filename: file.filename,
+          size: file.size,
+          mimeType: file.mimetype,
+          kind: kind === 'pdfs' ? 'pdf' : 'image',
+        },
+      })
+    } catch (err) {
+      next(err)
+    }
+  })
+
+  router.delete('/media/:kind/:filename', (req, res, next) => {
+    try {
+      deleteUploadedMedia(req.params['kind'] ?? '', req.params['filename'] ?? '')
+      res.json({ ok: true })
     } catch (err) {
       next(err)
     }
@@ -151,6 +199,84 @@ export function adminRouter(store: DataStore, env: Env): Router {
   router.delete('/services/:id', async (req, res, next) => {
     try {
       await store.deleteService(req.params['id'] ?? '')
+      res.json({ ok: true })
+    } catch (err) {
+      next(err)
+    }
+  })
+
+  // Editions / Sommets & Agenda CRUD
+  router.get('/editions', async (_req, res, next) => {
+    try {
+      const rows = await store.listEditions()
+      res.json({ data: rows })
+    } catch (err) {
+      next(err)
+    }
+  })
+
+  router.post('/editions', async (req, res, next) => {
+    try {
+      const body = editionBodySchema.parse(req.body)
+      const created = await store.createEdition(body)
+      res.status(201).json({ data: created })
+    } catch (err) {
+      next(err)
+    }
+  })
+
+  router.put('/editions/:id', async (req, res, next) => {
+    try {
+      const body = editionUpdateSchema.parse(req.body)
+      const updated = await store.updateEdition(req.params['id'] ?? '', body)
+      res.json({ data: updated })
+    } catch (err) {
+      next(err)
+    }
+  })
+
+  router.delete('/editions/:id', async (req, res, next) => {
+    try {
+      await store.deleteEdition(req.params['id'] ?? '')
+      res.json({ ok: true })
+    } catch (err) {
+      next(err)
+    }
+  })
+
+  // Bilans & PDFs CRUD
+  router.get('/bilans', async (_req, res, next) => {
+    try {
+      const rows = await store.listBilans()
+      res.json({ data: rows })
+    } catch (err) {
+      next(err)
+    }
+  })
+
+  router.post('/bilans', async (req, res, next) => {
+    try {
+      const body = bilanBodySchema.parse(req.body)
+      const created = await store.createBilan(body)
+      res.status(201).json({ data: created })
+    } catch (err) {
+      next(err)
+    }
+  })
+
+  router.put('/bilans/:slug', async (req, res, next) => {
+    try {
+      const body = bilanUpdateSchema.parse(req.body)
+      const updated = await store.updateBilan(req.params['slug'] ?? '', body)
+      res.json({ data: updated })
+    } catch (err) {
+      next(err)
+    }
+  })
+
+  router.delete('/bilans/:slug', async (req, res, next) => {
+    try {
+      await store.deleteBilan(req.params['slug'] ?? '')
       res.json({ ok: true })
     } catch (err) {
       next(err)

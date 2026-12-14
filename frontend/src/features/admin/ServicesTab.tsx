@@ -7,7 +7,9 @@ import {
   slugify,
   updateAdminService,
   type AdminServiceRecord,
+  type MediaAssetItem,
 } from './adminApi'
+import { MediaField } from './MediaField'
 
 type ServiceFormState = Omit<AdminServiceRecord, 'id' | 'createdAt' | 'updatedAt'>
 
@@ -27,16 +29,19 @@ const EMPTY_FORM: ServiceFormState = {
   isActive: true,
   ctaLabelFr: 'JE ME LANCE',
   ctaLabelEn: 'GET STARTED',
+  image: '',
 }
 
 export function ServicesTab({
   token,
   services,
+  assets,
   onReload,
   onNotify,
 }: {
   token: string
   services: AdminServiceRecord[]
+  assets: MediaAssetItem[]
   onReload: () => Promise<void>
   onNotify: (msg: string, type?: 'success' | 'error') => void
 }) {
@@ -68,6 +73,7 @@ export function ServicesTab({
       isActive: s.isActive,
       ctaLabelFr: s.ctaLabelFr,
       ctaLabelEn: s.ctaLabelEn,
+      image: s.image ?? '',
     })
   }
 
@@ -220,6 +226,17 @@ export function ServicesTab({
                   </label>
                 </div>
               </div>
+
+              <MediaField
+                token={token}
+                kind="image"
+                label="Image de couverture (optionnelle)"
+                value={form.image ?? ''}
+                onChange={(url) => setForm({ ...form, image: url })}
+                assets={assets}
+                onUploaded={onReload}
+                onNotify={onNotify}
+              />
 
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>

@@ -4,14 +4,19 @@ import { useLocation } from 'react-router-dom'
 import { EDITIONS } from '../../data/editions'
 import { loc } from '../lib/locale'
 
-const FALLBACK_SITE_URL = 'https://diaspoboost.netlify.app'
+const FALLBACK_SITE_URL = 'https://www.diaspoboost.com'
+
+export function isDashDomain(): boolean {
+  if (typeof window === 'undefined') return false
+  return window.location.hostname.toLowerCase().startsWith('dash.')
+}
 
 export function getSiteBaseUrl(): string {
   const envUrl = import.meta.env.VITE_SITE_URL?.trim()
   if (envUrl) return envUrl.replace(/\/$/, '')
   if (typeof window !== 'undefined') {
     const { hostname, origin } = window.location
-    if (hostname !== '127.0.0.1' && hostname !== 'localhost') {
+    if (hostname !== '127.0.0.1' && hostname !== 'localhost' && !hostname.toLowerCase().startsWith('dash.')) {
       return origin.replace(/\/$/, '')
     }
   }
@@ -175,9 +180,9 @@ function resolveRouteMeta(
   const brand = 'DiaspoBoost'
   const s = (k: string) => String(t(k))
 
-  if (path === '/admin' || path.startsWith('/booking/confirmation') || path.startsWith('/rdv/confirmation')) {
+  if (isDashDomain() || path === '/admin' || path.startsWith('/booking/confirmation') || path.startsWith('/rdv/confirmation')) {
     return {
-      title: path === '/admin' ? `Administration CMS — ${brand}` : `Confirmation — ${brand}`,
+      title: isDashDomain() || path === '/admin' ? `Dashboard CMS — ${brand}` : `Confirmation — ${brand}`,
       description: s('meta.description'),
       noindex: true,
     }

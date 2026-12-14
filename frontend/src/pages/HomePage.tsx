@@ -15,7 +15,7 @@ import { PressStrip } from '../features/home/PressStrip'
 import { TeamCards } from '../features/equipe/TeamCards'
 import { ServiceCard } from '../features/services/ServiceCard'
 import { EditionCard } from '../features/sommets/EditionCard'
-import { fetchServices } from '../shared/lib/api'
+import { fetchBilans, fetchEditions, fetchServices } from '../shared/lib/api'
 import { fadeUp, stagger } from '../shared/lib/motion'
 import { Container, ErrorState, Section, Spinner } from '../shared/ui/Section'
 import { MissionSection } from './StaticPages'
@@ -25,10 +25,13 @@ export function HomePage() {
   const openLancerModal = useUiStore((s) => s.openLancerModal)
   const reduce = useReducedMotion()
   const services = useQuery({ queryKey: ['services', i18n.language], queryFn: fetchServices })
+  const editionsQuery = useQuery({ queryKey: ['editions'], queryFn: fetchEditions, initialData: EDITIONS })
+  const bilansQuery = useQuery({ queryKey: ['bilans'], queryFn: fetchBilans, initialData: BILANS })
   const how = t('home.how', { returnObjects: true }) as Array<{ title: string; text: string }>
   const trust = t('trust.items', { returnObjects: true }) as string[]
-  const past = EDITIONS.filter((e) => e.status === 'past')
-  const upcoming = EDITIONS.filter((e) => e.status === 'upcoming')
+  const past = (editionsQuery.data ?? EDITIONS).filter((e) => e.status === 'past')
+  const upcoming = (editionsQuery.data ?? EDITIONS).filter((e) => e.status === 'upcoming')
+  const bilans = bilansQuery.data ?? BILANS
 
   useEffect(() => {
     const id = window.location.hash.replace('#', '')
@@ -148,7 +151,7 @@ export function HomePage() {
             </Link>
           </div>
           <div className="mt-8 grid gap-6 lg:grid-cols-3">
-            {BILANS.map((doc) => (
+            {bilans.map((doc) => (
               <BilanCard key={doc.slug} doc={doc} />
             ))}
           </div>

@@ -48,5 +48,5 @@ User-agent: Applebot-Extended
 Allow: /
 Disallow: /admin
 
-Sitemap: https://diaspoboost.netlify.app/sitemap.xml
-# Contexte IA / LLM : https://diaspoboost.netlify.app/llms.txt
+Sitemap: https://www.diaspoboost.com/sitemap.xml
+# Contexte IA / LLM : https://www.diaspoboost.com/llms.txt

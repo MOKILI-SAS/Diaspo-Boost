@@ -19,6 +19,11 @@ function optionalPhone(value: unknown) {
   return value
 }
 
+export const localizedTextSchema = z.object({
+  fr: z.string().trim(),
+  en: z.string().trim(),
+})
+
 export const bookingBodySchema = z.object({
   serviceSlug: z.string().trim().min(2).max(80),
   fullName: z.string().trim().min(2).max(120),
@@ -70,6 +75,7 @@ export const serviceBodySchema = z.object({
   isActive: z.boolean().default(true),
   ctaLabelFr: z.string().trim().min(2).max(80),
   ctaLabelEn: z.string().trim().min(2).max(80),
+  image: z.string().trim().max(300).optional(),
 })
 
 export const serviceUpdateSchema = serviceBodySchema.partial()
@@ -88,6 +94,46 @@ export const newsBodySchema = z.object({
 })
 
 export const newsUpdateSchema = newsBodySchema.partial()
+
+export const editionBodySchema = z.object({
+  id: z.string().trim().min(2).max(80).regex(slugRegex, 'Identifiant invalide (minuscules, chiffres et tirets uniquement)'),
+  status: z.enum(['past', 'upcoming']),
+  date: z.object({ fr: z.string().trim().min(2).max(120), en: z.string().trim().min(2).max(120) }),
+  title: z.object({ fr: z.string().trim().min(2).max(220), en: z.string().trim().min(2).max(220) }),
+  place: z.object({ fr: z.string().trim().min(2).max(220), en: z.string().trim().min(2).max(220) }),
+  text: z.object({ fr: z.string().trim().min(5).max(2000), en: z.string().trim().min(5).max(2000) }),
+  tags: z.array(localizedTextSchema).optional(),
+  prices: localizedTextSchema.optional(),
+  bilanSlug: z.string().trim().max(100).optional(),
+  waLabel: z.string().trim().max(220).optional(),
+  image: z.string().trim().max(300).default(''),
+  imagePosition: z.string().trim().max(60).optional(),
+  sortOrder: z.coerce.number().int().min(1).max(999).optional(),
+})
+
+export const editionUpdateSchema = editionBodySchema.omit({ id: true }).partial()
+
+export const bilanSectionSchema = z.object({
+  heading: z.object({ fr: z.string().trim().min(1).max(220), en: z.string().trim().min(1).max(220) }),
+  paragraphs: z.array(localizedTextSchema).min(1),
+})
+
+export const bilanBodySchema = z.object({
+  slug: z.string().trim().min(2).max(100).regex(slugRegex, 'Slug invalide (minuscules, chiffres et tirets uniquement)'),
+  file: z.string().trim().min(1).max(300),
+  image: z.string().trim().max(300).optional(),
+  pages: z.coerce.number().int().min(0).max(2000).default(0),
+  heavy: z.boolean().optional(),
+  kicker: z.object({ fr: z.string().trim().min(2).max(120), en: z.string().trim().min(2).max(120) }),
+  title: z.object({ fr: z.string().trim().min(2).max(260), en: z.string().trim().min(2).max(260) }),
+  subtitle: z.object({ fr: z.string().trim().min(2).max(500), en: z.string().trim().min(2).max(500) }),
+  meta: z.object({ fr: z.string().trim().min(2).max(120), en: z.string().trim().min(2).max(120) }),
+  extractLead: z.object({ fr: z.string().trim().min(5).max(1500), en: z.string().trim().min(5).max(1500) }),
+  sections: z.array(bilanSectionSchema).default([]),
+  sortOrder: z.coerce.number().int().min(1).max(999).optional(),
+})
+
+export const bilanUpdateSchema = bilanBodySchema.partial()
 
 export const siteSettingsUpdateSchema = z.object({
   heroKickerFr: z.string().trim().max(120).optional(),

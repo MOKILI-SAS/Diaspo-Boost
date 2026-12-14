@@ -3,22 +3,65 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { PrismaClient } from '@prisma/client'
 import { conflict, notFound } from './errors.js'
-import { defaultSettings } from './jsonStore.js'
+import { defaultSettings, loadDefaultCatalog, stampBilans, stampEditions } from './jsonStore.js'
 import { makeBookingReference } from '../lib/ids.js'
 import type {
+  BilanRecord,
   BookingStatus,
+  CreateBilanInput,
   CreateBookingInput,
+  CreateEditionInput,
   CreateNewsInput,
   CreateServiceInput,
   DataStore,
+  EditionRecord,
   NewsType,
   SiteSettingsRecord,
+  UpdateBilanInput,
+  UpdateEditionInput,
   UpdateNewsInput,
   UpdateServiceInput,
 } from './storeTypes.js'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
-const settingsPath = path.resolve(here, '../../data/settings.json')
+const extraPath = path.resolve(here, '../../data/cms-extra.json')
+
+interface CmsExtraData {
+  settings: SiteSettingsRecord
+  editions: EditionRecord[]
+  bilans: BilanRecord[]
+}
+
+function readCmsExtra(): CmsExtraData {
+  const catalog = loadDefaultCatalog()
+  if (!existsSync(extraPath)) {
+    const initial: CmsExtraData = {
+      settings: defaultSettings(),
+      editions: stampEditions(catalog.editions),
+      bilans: stampBilans(catalog.bilans),
+    }
+    mkdirSync(path.dirname(extraPath), { recursive: true })
+    writeFileSync(extraPath, JSON.stringify(initial, null, 2), 'utf8')
+    return initial
+  }
+  const raw = JSON.parse(readFileSync(extraPath, 'utf8')) as Partial<CmsExtraData>
+  return {
+    settings: { ...defaultSettings(), ...(raw.settings ?? {}) },
+    editions:
+      Array.isArray(raw.editions) && raw.editions.length > 0
+        ? stampEditions(raw.editions)
+        : stampEditions(catalog.editions),
+    bilans:
+      Array.isArray(raw.bilans) && raw.bilans.length > 0
+        ? stampBilans(raw.bilans)
+        : stampBilans(catalog.bilans),
+  }
+}
+
+function writeCmsExtra(data: CmsExtraData): void {
+  mkdirSync(path.dirname(extraPath), { recursive: true })
+  writeFileSync(extraPath, JSON.stringify(data, null, 2), 'utf8')
+}
 
 function mapService(s: {
   id: string
@@ -101,7 +144,8 @@ export class PrismaStore implements DataStore {
   async createService(input: CreateServiceInput) {
     const existing = await this.prisma.service.findUnique({ where: { slug: input.slug } })
     if (existing) throw conflict(`Un service avec le slug "${input.slug}" existe déjà.`)
-    const row = await this.prisma.service.create({ data: input })
+    const { image: _ignoredImage, ...prismaFields } = input
+    const row = await this.prisma.service.create({ data: prismaFields })
     return mapService(row)
   }
 
@@ -112,7 +156,8 @@ export class PrismaStore implements DataStore {
       const taken = await this.prisma.service.findUnique({ where: { slug: input.slug } })
       if (taken) throw conflict(`Un service avec le slug "${input.slug}" existe déjà.`)
     }
-    const row = await this.prisma.service.update({ where: { id }, data: input })
+    const { image: _ignoredImage, ...prismaFields } = input
+    const row = await this.prisma.service.update({ where: { id }, data: prismaFields })
     return mapService(row)
   }
 
@@ -196,6 +241,107 @@ export class PrismaStore implements DataStore {
     const existing = await this.prisma.news.findUnique({ where: { id } })
     if (!existing) throw notFound('Actualité introuvable')
     await this.prisma.news.delete({ where: { id } })
+  }
+
+  async listEditions(): Promise<EditionRecord[]> {
+    const extra = readCmsExtra()
+    return extra.editions.slice().sort((a, b) => (a.sortOrder ?? 999) - (b.sortOrder ?? 999))
+  }
+
+  async createEdition(input: CreateEditionInput): Promise<EditionRecord> {
+    const extra = readCmsExtra()
+    if (extra.editions.some((e) => e.id === input.id)) {
+      throw conflict(`Une édition avec l'identifiant "${input.id}" existe déjà.`)
+    }
+    const t = new Date().toISOString()
+    const record: EditionRecord = {
+      ...input,
+      sortOrder: input.sortOrder ?? extra.editions.length + 1,
+      createdAt: t,
+      updatedAt: t,
+    }
+    extra.editions.push(record)
+    writeCmsExtra(extra)
+    return record
+  }
+
+  async updateEdition(id: string, input: UpdateEditionInput): Promise<EditionRecord> {
+    const extra = readCmsExtra()
+    const idx = extra.editions.findIndex((e) => e.id === id)
+    if (idx === -1) throw notFound('Édition introuvable')
+    const current = extra.editions[idx]!
+    const updated: EditionRecord = {
+      ...current,
+      ...input,
+      id: current.id,
+      createdAt: current.createdAt,
+      updatedAt: new Date().toISOString(),
+    }
+    extra.editions[idx] = updated
+    writeCmsExtra(extra)
+    return updated
+  }
+
+  async deleteEdition(id: string): Promise<void> {
+    const extra = readCmsExtra()
+    const idx = extra.editions.findIndex((e) => e.id === id)
+    if (idx === -1) throw notFound('Édition introuvable')
+    extra.editions.splice(idx, 1)
+    writeCmsExtra(extra)
+  }
+
+  async listBilans(): Promise<BilanRecord[]> {
+    const extra = readCmsExtra()
+    return extra.bilans.slice().sort((a, b) => (a.sortOrder ?? 999) - (b.sortOrder ?? 999))
+  }
+
+  async getBilanBySlug(slug: string): Promise<BilanRecord | null> {
+    const extra = readCmsExtra()
+    return extra.bilans.find((b) => b.slug === slug) ?? null
+  }
+
+  async createBilan(input: CreateBilanInput): Promise<BilanRecord> {
+    const extra = readCmsExtra()
+    if (extra.bilans.some((b) => b.slug === input.slug)) {
+      throw conflict(`Un bilan avec le slug "${input.slug}" existe déjà.`)
+    }
+    const t = new Date().toISOString()
+    const record: BilanRecord = {
+      ...input,
+      sortOrder: input.sortOrder ?? extra.bilans.length + 1,
+      createdAt: t,
+      updatedAt: t,
+    }
+    extra.bilans.push(record)
+    writeCmsExtra(extra)
+    return record
+  }
+
+  async updateBilan(slug: string, input: UpdateBilanInput): Promise<BilanRecord> {
+    const extra = readCmsExtra()
+    const idx = extra.bilans.findIndex((b) => b.slug === slug)
+    if (idx === -1) throw notFound('Bilan introuvable')
+    const current = extra.bilans[idx]!
+    if (input.slug && input.slug !== current.slug && extra.bilans.some((b) => b.slug === input.slug)) {
+      throw conflict(`Un bilan avec le slug "${input.slug}" existe déjà.`)
+    }
+    const updated: BilanRecord = {
+      ...current,
+      ...input,
+      createdAt: current.createdAt,
+      updatedAt: new Date().toISOString(),
+    }
+    extra.bilans[idx] = updated
+    writeCmsExtra(extra)
+    return updated
+  }
+
+  async deleteBilan(slug: string): Promise<void> {
+    const extra = readCmsExtra()
+    const idx = extra.bilans.findIndex((b) => b.slug === slug)
+    if (idx === -1) throw notFound('Bilan introuvable')
+    extra.bilans.splice(idx, 1)
+    writeCmsExtra(extra)
   }
 
   async createBooking(input: CreateBookingInput) {
@@ -367,19 +513,17 @@ export class PrismaStore implements DataStore {
   }
 
   async getSettings(): Promise<SiteSettingsRecord> {
-    if (!existsSync(settingsPath)) return defaultSettings()
-    const raw = JSON.parse(readFileSync(settingsPath, 'utf8')) as Partial<SiteSettingsRecord>
-    return { ...defaultSettings(), ...raw }
+    return readCmsExtra().settings
   }
 
   async updateSettings(input: Partial<Omit<SiteSettingsRecord, 'updatedAt'>>): Promise<SiteSettingsRecord> {
-    mkdirSync(path.dirname(settingsPath), { recursive: true })
-    const next: SiteSettingsRecord = {
-      ...(await this.getSettings()),
+    const extra = readCmsExtra()
+    extra.settings = {
+      ...extra.settings,
       ...input,
       updatedAt: new Date().toISOString(),
     }
-    writeFileSync(settingsPath, JSON.stringify(next, null, 2), 'utf8')
-    return next
+    writeCmsExtra(extra)
+    return extra.settings
   }
 }

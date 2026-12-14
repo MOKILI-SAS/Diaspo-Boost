@@ -2,6 +2,11 @@ import axios from 'axios'
 
 export type BookingStatus = 'new' | 'in_review' | 'contacted' | 'closed'
 
+export interface LocalizedText {
+  fr: string
+  en: string
+}
+
 export interface AdminOverview {
   bookingsTotal: number
   bookingsNew: number
@@ -9,6 +14,8 @@ export interface AdminOverview {
   servicesTotal: number
   newsPublished: number
   newsTotal: number
+  editionsTotal?: number
+  bilansTotal?: number
   contactsTotal: number
   subscribersTotal: number
   settingsUpdatedAt: string
@@ -48,6 +55,7 @@ export interface AdminServiceRecord {
   isActive: boolean
   ctaLabelFr: string
   ctaLabelEn: string
+  image?: string
   createdAt: string
   updatedAt: string
 }
@@ -65,6 +73,55 @@ export interface AdminNewsRecord {
   isPublished: boolean
   publishedAt: string | null
   createdAt: string
+  updatedAt: string
+}
+
+export interface AdminEditionRecord {
+  id: string
+  status: 'past' | 'upcoming'
+  date: LocalizedText
+  title: LocalizedText
+  place: LocalizedText
+  text: LocalizedText
+  tags?: LocalizedText[]
+  prices?: LocalizedText
+  bilanSlug?: string
+  waLabel?: string
+  image: string
+  imagePosition?: string
+  sortOrder?: number
+  createdAt: string
+  updatedAt: string
+}
+
+export interface AdminBilanSection {
+  heading: LocalizedText
+  paragraphs: LocalizedText[]
+}
+
+export interface AdminBilanRecord {
+  slug: string
+  file: string
+  image?: string
+  pages: number
+  heavy?: boolean
+  kicker: LocalizedText
+  title: LocalizedText
+  subtitle: LocalizedText
+  meta: LocalizedText
+  extractLead: LocalizedText
+  sections: AdminBilanSection[]
+  sortOrder?: number
+  createdAt: string
+  updatedAt: string
+}
+
+export interface MediaAssetItem {
+  kind: 'image' | 'pdf'
+  filename: string
+  url: string
+  size: number
+  source: 'upload' | 'builtin'
   updatedAt: string
 }
 
@@ -135,7 +192,17 @@ export function slugify(text: string): string {
     .slice(0, 80)
 }
 
-export function downloadCsv(filename: string, headers: string[], rows: Array<Array<string | number | boolean | null | undefined>>) {
+export function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} o`
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} Ko`
+  return `${(bytes / (1024 * 1024)).toFixed(2)} Mo`
+}
+
+export function downloadCsv(
+  filename: string,
+  headers: string[],
+  rows: Array<Array<string | number | boolean | null | undefined>>,
+) {
   const escape = (val: string | number | boolean | null | undefined) => {
     const str = String(val ?? '').replace(/\r?\n/g, ' ')
     return `"${str.replace(/"/g, '""')}"`
@@ -247,6 +314,99 @@ export async function updateAdminNews(
 
 export async function deleteAdminNews(token: string, id: string) {
   await axios.delete(`${getApiBase()}/api/v1/admin/news/${id}`, { headers: authHeaders(token) })
+}
+
+export async function fetchAdminEditions(token: string) {
+  const { data } = await axios.get<{ data: AdminEditionRecord[] }>(`${getApiBase()}/api/v1/admin/editions`, {
+    headers: authHeaders(token),
+  })
+  return data.data
+}
+
+export async function createAdminEdition(
+  token: string,
+  payload: Omit<AdminEditionRecord, 'createdAt' | 'updatedAt'>,
+) {
+  const { data } = await axios.post<{ data: AdminEditionRecord }>(`${getApiBase()}/api/v1/admin/editions`, payload, {
+    headers: authHeaders(token),
+  })
+  return data.data
+}
+
+export async function updateAdminEdition(
+  token: string,
+  id: string,
+  payload: Partial<Omit<AdminEditionRecord, 'id' | 'createdAt' | 'updatedAt'>>,
+) {
+  const { data } = await axios.put<{ data: AdminEditionRecord }>(`${getApiBase()}/api/v1/admin/editions/${id}`, payload, {
+    headers: authHeaders(token),
+  })
+  return data.data
+}
+
+export async function deleteAdminEdition(token: string, id: string) {
+  await axios.delete(`${getApiBase()}/api/v1/admin/editions/${id}`, { headers: authHeaders(token) })
+}
+
+export async function fetchAdminBilans(token: string) {
+  const { data } = await axios.get<{ data: AdminBilanRecord[] }>(`${getApiBase()}/api/v1/admin/bilans`, {
+    headers: authHeaders(token),
+  })
+  return data.data
+}
+
+export async function createAdminBilan(
+  token: string,
+  payload: Omit<AdminBilanRecord, 'createdAt' | 'updatedAt'>,
+) {
+  const { data } = await axios.post<{ data: AdminBilanRecord }>(`${getApiBase()}/api/v1/admin/bilans`, payload, {
+    headers: authHeaders(token),
+  })
+  return data.data
+}
+
+export async function updateAdminBilan(
+  token: string,
+  slug: string,
+  payload: Partial<Omit<AdminBilanRecord, 'createdAt' | 'updatedAt'>>,
+) {
+  const { data } = await axios.put<{ data: AdminBilanRecord }>(`${getApiBase()}/api/v1/admin/bilans/${slug}`, payload, {
+    headers: authHeaders(token),
+  })
+  return data.data
+}
+
+export async function deleteAdminBilan(token: string, slug: string) {
+  await axios.delete(`${getApiBase()}/api/v1/admin/bilans/${slug}`, { headers: authHeaders(token) })
+}
+
+export async function fetchMediaAssets(token: string) {
+  const { data } = await axios.get<{ data: MediaAssetItem[] }>(`${getApiBase()}/api/v1/admin/media`, {
+    headers: authHeaders(token),
+  })
+  return data.data
+}
+
+export async function uploadMediaFile(token: string, file: File, kind: 'image' | 'pdf') {
+  const formData = new FormData()
+  formData.append('file', file)
+  const { data } = await axios.post<{ data: { url: string; filename: string; size: number; kind: 'image' | 'pdf' } }>(
+    `${getApiBase()}/api/v1/admin/upload?kind=${kind}`,
+    formData,
+    {
+      headers: {
+        ...authHeaders(token),
+        'Content-Type': 'multipart/form-data',
+      },
+    },
+  )
+  return data.data
+}
+
+export async function deleteMediaAsset(token: string, kind: 'images' | 'pdfs', filename: string) {
+  await axios.delete(`${getApiBase()}/api/v1/admin/media/${kind}/${encodeURIComponent(filename)}`, {
+    headers: authHeaders(token),
+  })
 }
 
 export async function fetchAdminContacts(token: string) {

@@ -8,6 +8,7 @@ export function presentService(s: ServiceRecord, lang: Lang) {
     slug: s.slug,
     category: s.category,
     isActive: s.isActive,
+    image: s.image ?? '',
     title: pickLocalized(lang, s.titleFr, s.titleEn),
     summary: pickLocalized(lang, s.summaryFr, s.summaryEn),
     description: pickLocalized(lang, s.descriptionFr, s.descriptionEn),

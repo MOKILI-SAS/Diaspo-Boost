@@ -57,6 +57,11 @@ export function ServiceDetailPage() {
       <Section>
         <Container className="grid gap-10 lg:grid-cols-2">
           <div>
+            {s.image ? (
+              <div className="mb-6 overflow-hidden rounded-xl border border-base-300">
+                <img src={s.image} alt={s.title} className="max-h-72 w-full object-cover" />
+              </div>
+            ) : null}
             <BodyText text={s.description} />
             <h2 className="font-display mt-8 text-xl font-bold text-navy">{t('services.forWho')}</h2>
             <p className="mt-2 text-neutral/75">{s.audience}</p>

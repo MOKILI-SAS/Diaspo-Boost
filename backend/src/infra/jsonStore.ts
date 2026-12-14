@@ -4,18 +4,24 @@ import { fileURLToPath } from 'node:url'
 import { conflict, notFound } from './errors.js'
 import { makeBookingReference, newId } from '../lib/ids.js'
 import type {
+  BilanRecord,
   BookingRecord,
   BookingStatus,
   ContactRecord,
+  CreateBilanInput,
   CreateBookingInput,
+  CreateEditionInput,
   CreateNewsInput,
   CreateServiceInput,
   DataStore,
+  EditionRecord,
   NewsRecord,
   NewsType,
   ServiceRecord,
   SiteSettingsRecord,
   SubscriberRecord,
+  UpdateBilanInput,
+  UpdateEditionInput,
   UpdateNewsInput,
   UpdateServiceInput,
 } from './storeTypes.js'
@@ -23,11 +29,15 @@ import type {
 interface Catalog {
   services: ServiceRecord[]
   news: NewsRecord[]
+  editions?: EditionRecord[]
+  bilans?: BilanRecord[]
 }
 
 interface Runtime {
   services: ServiceRecord[]
   news: NewsRecord[]
+  editions: EditionRecord[]
+  bilans: BilanRecord[]
   bookings: BookingRecord[]
   subscribers: SubscriberRecord[]
   contacts: ContactRecord[]
@@ -60,6 +70,10 @@ export function defaultSettings(): SiteSettingsRecord {
   }
 }
 
+export function loadDefaultCatalog(): Catalog {
+  return JSON.parse(readFileSync(catalogPath, 'utf8')) as Catalog
+}
+
 function stampServices(raw: Catalog['services']): ServiceRecord[] {
   const t = nowIso()
   return raw.map((s) => ({
@@ -78,6 +92,26 @@ function stampNews(raw: Catalog['news']): NewsRecord[] {
   }))
 }
 
+export function stampEditions(raw: EditionRecord[] | undefined): EditionRecord[] {
+  const t = nowIso()
+  return (raw ?? []).map((e, i) => ({
+    ...e,
+    sortOrder: e.sortOrder ?? i + 1,
+    createdAt: e.createdAt ?? t,
+    updatedAt: e.updatedAt ?? t,
+  }))
+}
+
+export function stampBilans(raw: BilanRecord[] | undefined): BilanRecord[] {
+  const t = nowIso()
+  return (raw ?? []).map((b, i) => ({
+    ...b,
+    sortOrder: b.sortOrder ?? i + 1,
+    createdAt: b.createdAt ?? t,
+    updatedAt: b.updatedAt ?? t,
+  }))
+}
+
 export class JsonStore implements DataStore {
   private runtime!: Runtime
   private readonly filePath: string
@@ -88,11 +122,13 @@ export class JsonStore implements DataStore {
 
   init(): void {
     mkdirSync(path.dirname(this.filePath), { recursive: true })
-    const catalog = JSON.parse(readFileSync(catalogPath, 'utf8')) as Catalog
+    const catalog = loadDefaultCatalog()
     if (!existsSync(this.filePath)) {
       this.runtime = {
         services: stampServices(catalog.services),
         news: stampNews(catalog.news),
+        editions: stampEditions(catalog.editions),
+        bilans: stampBilans(catalog.bilans),
         bookings: [],
         subscribers: [],
         contacts: [],
@@ -111,6 +147,14 @@ export class JsonStore implements DataStore {
         Array.isArray(existing.news) && existing.news.length > 0
           ? stampNews(existing.news)
           : stampNews(catalog.news),
+      editions:
+        Array.isArray(existing.editions) && existing.editions.length > 0
+          ? stampEditions(existing.editions)
+          : stampEditions(catalog.editions),
+      bilans:
+        Array.isArray(existing.bilans) && existing.bilans.length > 0
+          ? stampBilans(existing.bilans)
+          : stampBilans(catalog.bilans),
       bookings: Array.isArray(existing.bookings) ? existing.bookings : [],
       subscribers: Array.isArray(existing.subscribers) ? existing.subscribers : [],
       contacts: Array.isArray(existing.contacts) ? existing.contacts : [],
@@ -243,6 +287,98 @@ export class JsonStore implements DataStore {
     const idx = this.runtime.news.findIndex((n) => n.id === id)
     if (idx === -1) throw notFound('Actualité introuvable')
     this.runtime.news.splice(idx, 1)
+    this.persist()
+  }
+
+  async listEditions(): Promise<EditionRecord[]> {
+    return this.runtime.editions.slice().sort((a, b) => (a.sortOrder ?? 999) - (b.sortOrder ?? 999))
+  }
+
+  async createEdition(input: CreateEditionInput): Promise<EditionRecord> {
+    if (this.runtime.editions.some((e) => e.id === input.id)) {
+      throw conflict(`Une édition avec l'identifiant "${input.id}" existe déjà.`)
+    }
+    const t = nowIso()
+    const record: EditionRecord = {
+      ...input,
+      sortOrder: input.sortOrder ?? this.runtime.editions.length + 1,
+      createdAt: t,
+      updatedAt: t,
+    }
+    this.runtime.editions.push(record)
+    this.persist()
+    return record
+  }
+
+  async updateEdition(id: string, input: UpdateEditionInput): Promise<EditionRecord> {
+    const idx = this.runtime.editions.findIndex((e) => e.id === id)
+    if (idx === -1) throw notFound('Édition introuvable')
+    const current = this.runtime.editions[idx]!
+    const updated: EditionRecord = {
+      ...current,
+      ...input,
+      id: current.id,
+      createdAt: current.createdAt,
+      updatedAt: nowIso(),
+    }
+    this.runtime.editions[idx] = updated
+    this.persist()
+    return updated
+  }
+
+  async deleteEdition(id: string): Promise<void> {
+    const idx = this.runtime.editions.findIndex((e) => e.id === id)
+    if (idx === -1) throw notFound('Édition introuvable')
+    this.runtime.editions.splice(idx, 1)
+    this.persist()
+  }
+
+  async listBilans(): Promise<BilanRecord[]> {
+    return this.runtime.bilans.slice().sort((a, b) => (a.sortOrder ?? 999) - (b.sortOrder ?? 999))
+  }
+
+  async getBilanBySlug(slug: string): Promise<BilanRecord | null> {
+    return this.runtime.bilans.find((b) => b.slug === slug) ?? null
+  }
+
+  async createBilan(input: CreateBilanInput): Promise<BilanRecord> {
+    if (this.runtime.bilans.some((b) => b.slug === input.slug)) {
+      throw conflict(`Un bilan avec le slug "${input.slug}" existe déjà.`)
+    }
+    const t = nowIso()
+    const record: BilanRecord = {
+      ...input,
+      sortOrder: input.sortOrder ?? this.runtime.bilans.length + 1,
+      createdAt: t,
+      updatedAt: t,
+    }
+    this.runtime.bilans.push(record)
+    this.persist()
+    return record
+  }
+
+  async updateBilan(slug: string, input: UpdateBilanInput): Promise<BilanRecord> {
+    const idx = this.runtime.bilans.findIndex((b) => b.slug === slug)
+    if (idx === -1) throw notFound('Bilan introuvable')
+    const current = this.runtime.bilans[idx]!
+    if (input.slug && input.slug !== current.slug && this.runtime.bilans.some((b) => b.slug === input.slug)) {
+      throw conflict(`Un bilan avec le slug "${input.slug}" existe déjà.`)
+    }
+    const updated: BilanRecord = {
+      ...current,
+      ...input,
+      createdAt: current.createdAt,
+      updatedAt: nowIso(),
+    }
+    this.runtime.bilans[idx] = updated
+    this.persist()
+    return updated
+  }
+
+  async deleteBilan(slug: string): Promise<void> {
+    const idx = this.runtime.bilans.findIndex((b) => b.slug === slug)
+    if (idx === -1) throw notFound('Bilan introuvable')
+    this.runtime.bilans.splice(idx, 1)
     this.persist()
   }
 

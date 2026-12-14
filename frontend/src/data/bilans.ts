@@ -8,6 +8,7 @@ export type BilanSection = {
 export type BilanDoc = {
   slug: string
   file: string
+  image?: string
   pages: number
   heavy?: boolean
   kicker: Localized
