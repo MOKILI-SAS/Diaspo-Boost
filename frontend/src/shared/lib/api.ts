@@ -190,3 +190,28 @@ export async function sendContact(payload: Record<string, unknown>): Promise<voi
     message: String(payload.message ?? ''),
   })
 }
+
+export interface SiteSettingsDto {
+  heroKickerFr: string
+  heroKickerEn: string
+  heroTitleFr: string
+  heroTitleEn: string
+  heroSubtitleFr: string
+  heroSubtitleEn: string
+  heroProofFr: string
+  heroProofEn: string
+  announcementBannerFr: string
+  announcementBannerEn: string
+  announcementHref: string
+  updatedAt: string
+}
+
+export async function fetchSiteSettings(): Promise<SiteSettingsDto | null> {
+  if (!base) return null
+  try {
+    const { data } = await api.get<{ data: SiteSettingsDto }>('/settings')
+    return data.data
+  } catch {
+    return null
+  }
+}

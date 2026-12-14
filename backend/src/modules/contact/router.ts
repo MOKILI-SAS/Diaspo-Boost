@@ -16,7 +16,7 @@ export function contactRouter(store: DataStore, mailer: Mailer): Router {
       })
       void mailer
         .send({
-          to: 'contact@diaspoboost.org',
+          to: 'contact@diaspoboost.com',
           subject: `Contact: ${row.subject}`,
           text: `${row.fullName} <${row.email}>\n\n${row.message}`,
         })

@@ -1,20 +1,13 @@
 import { Outlet, useLocation } from 'react-router-dom'
-import { useTranslation } from 'react-i18next'
 import { useEffect } from 'react'
 import { Footer } from './Footer'
 import { Header } from './Header'
 import { WhatsAppFloat } from './WhatsAppFloat'
 import { LancerOverlayModal } from '../booking/LancerOverlayModal'
+import { PageSeo } from '../../shared/seo/PageSeo'
 
 export function SiteLayout() {
-  const { t, i18n } = useTranslation()
   const location = useLocation()
-
-  useEffect(() => {
-    document.title = t('meta.title')
-    const desc = document.querySelector('meta[name="description"]')
-    desc?.setAttribute('content', t('meta.description'))
-  }, [t, i18n.language])
 
   useEffect(() => {
     if (location.hash) {
@@ -29,6 +22,7 @@ export function SiteLayout() {
 
   return (
     <div className="flex min-h-screen flex-col bg-base-100" data-theme="diaspoboost">
+      <PageSeo />
       <Header />
       <main className="flex-1">
         <Outlet />

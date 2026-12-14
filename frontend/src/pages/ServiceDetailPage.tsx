@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useParams } from 'react-router-dom'
 import { serviceWaHref } from '../data/whatsapp'
 import { fetchService } from '../shared/lib/api'
+import { getSiteBaseUrl, useDetailSeo } from '../shared/seo/PageSeo'
 import { BodyText, Container, ErrorState, PageHero, Section, Spinner } from '../shared/ui/Section'
 
 export function ServiceDetailPage() {
@@ -13,11 +14,34 @@ export function ServiceDetailPage() {
     queryFn: () => fetchService(slug ?? ''),
     enabled: Boolean(slug),
   })
+  const baseUrl = getSiteBaseUrl()
+  const s = query.data
+  useDetailSeo(
+    s
+      ? {
+          title: `${s.title} — DiaspoBoost`,
+          description: s.summary,
+          jsonLd: {
+            '@context': 'https://schema.org',
+            '@type': 'Service',
+            name: s.title,
+            description: s.summary,
+            serviceType: s.category,
+            url: `${baseUrl}/services/${s.slug}`,
+            provider: {
+              '@type': 'Organization',
+              name: 'DiaspoBoost — Business Congo Consulting',
+              url: baseUrl,
+            },
+          },
+        }
+      : null,
+  )
 
   if (query.isLoading) {
     return <Spinner label={t('common.loading')} />
   }
-  if (query.isError || !query.data) {
+  if (query.isError || !s) {
     return (
       <Section>
         <Container>
@@ -27,7 +51,6 @@ export function ServiceDetailPage() {
     )
   }
 
-  const s = query.data
   return (
     <>
       <PageHero kicker={t('services.kicker')} title={s.title} lead={s.summary} />

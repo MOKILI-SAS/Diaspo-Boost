@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { QRCodeSVG } from 'qrcode.react'
 import { getBilan } from '../data/bilans'
 import { loc } from '../shared/lib/locale'
+import { useDetailSeo } from '../shared/seo/PageSeo'
 import { Container, PageHero, Section } from '../shared/ui/Section'
 
 export function BilanReaderPage() {
@@ -11,6 +12,14 @@ export function BilanReaderPage() {
   const { t, i18n } = useTranslation()
   const doc = getBilan(slug)
   const lang = i18n.language
+  useDetailSeo(
+    doc
+      ? {
+          title: `${loc(doc.title, lang)} — DiaspoBoost`,
+          description: loc(doc.extractLead, lang),
+        }
+      : null,
+  )
   const pdfUrl = useMemo(() => {
     if (!doc) return ''
     if (typeof window === 'undefined') return doc.file

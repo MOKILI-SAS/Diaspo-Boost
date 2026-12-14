@@ -1,7 +1,24 @@
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { PrismaClient } from '@prisma/client'
 import { conflict, notFound } from './errors.js'
+import { defaultSettings } from './jsonStore.js'
 import { makeBookingReference } from '../lib/ids.js'
-import type { CreateBookingInput, DataStore, NewsType } from './storeTypes.js'
+import type {
+  BookingStatus,
+  CreateBookingInput,
+  CreateNewsInput,
+  CreateServiceInput,
+  DataStore,
+  NewsType,
+  SiteSettingsRecord,
+  UpdateNewsInput,
+  UpdateServiceInput,
+} from './storeTypes.js'
+
+const here = path.dirname(fileURLToPath(import.meta.url))
+const settingsPath = path.resolve(here, '../../data/settings.json')
 
 function mapService(s: {
   id: string
@@ -30,6 +47,29 @@ function mapService(s: {
   }
 }
 
+function mapNews(n: {
+  id: string
+  slug: string
+  type: NewsType
+  titleFr: string
+  titleEn: string
+  excerptFr: string
+  excerptEn: string
+  bodyFr: string
+  bodyEn: string
+  isPublished: boolean
+  publishedAt: Date | null
+  createdAt: Date
+  updatedAt: Date
+}) {
+  return {
+    ...n,
+    publishedAt: n.publishedAt?.toISOString() ?? null,
+    createdAt: n.createdAt.toISOString(),
+    updatedAt: n.updatedAt.toISOString(),
+  }
+}
+
 export class PrismaStore implements DataStore {
   constructor(private readonly prisma: PrismaClient) {}
 
@@ -46,9 +86,44 @@ export class PrismaStore implements DataStore {
     return rows.map(mapService)
   }
 
+  async listAllServices() {
+    const rows = await this.prisma.service.findMany({
+      orderBy: { createdAt: 'asc' },
+    })
+    return rows.map(mapService)
+  }
+
   async getActiveServiceBySlug(slug: string) {
     const row = await this.prisma.service.findFirst({ where: { slug, isActive: true } })
     return row ? mapService(row) : null
+  }
+
+  async createService(input: CreateServiceInput) {
+    const existing = await this.prisma.service.findUnique({ where: { slug: input.slug } })
+    if (existing) throw conflict(`Un service avec le slug "${input.slug}" existe déjà.`)
+    const row = await this.prisma.service.create({ data: input })
+    return mapService(row)
+  }
+
+  async updateService(id: string, input: UpdateServiceInput) {
+    const existing = await this.prisma.service.findUnique({ where: { id } })
+    if (!existing) throw notFound('Service introuvable')
+    if (input.slug && input.slug !== existing.slug) {
+      const taken = await this.prisma.service.findUnique({ where: { slug: input.slug } })
+      if (taken) throw conflict(`Un service avec le slug "${input.slug}" existe déjà.`)
+    }
+    const row = await this.prisma.service.update({ where: { id }, data: input })
+    return mapService(row)
+  }
+
+  async deleteService(id: string) {
+    const existing = await this.prisma.service.findUnique({ where: { id } })
+    if (!existing) throw notFound('Service introuvable')
+    const bookingCount = await this.prisma.booking.count({ where: { serviceId: id } })
+    if (bookingCount > 0) {
+      throw conflict('Ce service est lié à des candidatures existantes. Désactivez-le plutôt que de le supprimer.')
+    }
+    await this.prisma.service.delete({ where: { id } })
   }
 
   async listPublishedNews(type?: NewsType) {
@@ -56,23 +131,71 @@ export class PrismaStore implements DataStore {
       where: { isPublished: true, ...(type ? { type } : {}) },
       orderBy: { publishedAt: 'desc' },
     })
-    return rows.map((n) => ({
-      ...n,
-      publishedAt: n.publishedAt?.toISOString() ?? null,
-      createdAt: n.createdAt.toISOString(),
-      updatedAt: n.updatedAt.toISOString(),
-    }))
+    return rows.map(mapNews)
+  }
+
+  async listAllNews() {
+    const rows = await this.prisma.news.findMany({
+      orderBy: [{ publishedAt: 'desc' }, { createdAt: 'desc' }],
+    })
+    return rows.map(mapNews)
   }
 
   async getPublishedNewsBySlug(slug: string) {
     const n = await this.prisma.news.findFirst({ where: { slug, isPublished: true } })
-    if (!n) return null
-    return {
-      ...n,
-      publishedAt: n.publishedAt?.toISOString() ?? null,
-      createdAt: n.createdAt.toISOString(),
-      updatedAt: n.updatedAt.toISOString(),
+    return n ? mapNews(n) : null
+  }
+
+  async createNews(input: CreateNewsInput) {
+    const existing = await this.prisma.news.findUnique({ where: { slug: input.slug } })
+    if (existing) throw conflict(`Une actualité avec le slug "${input.slug}" existe déjà.`)
+    const publishedAt = input.isPublished
+      ? input.publishedAt
+        ? new Date(input.publishedAt)
+        : new Date()
+      : input.publishedAt
+        ? new Date(input.publishedAt)
+        : null
+    const row = await this.prisma.news.create({
+      data: {
+        ...input,
+        publishedAt,
+      },
+    })
+    return mapNews(row)
+  }
+
+  async updateNews(id: string, input: UpdateNewsInput) {
+    const existing = await this.prisma.news.findUnique({ where: { id } })
+    if (!existing) throw notFound('Actualité introuvable')
+    if (input.slug && input.slug !== existing.slug) {
+      const taken = await this.prisma.news.findUnique({ where: { slug: input.slug } })
+      if (taken) throw conflict(`Une actualité avec le slug "${input.slug}" existe déjà.`)
     }
+    const nextPublished = input.isPublished ?? existing.isPublished
+    const publishedAt = nextPublished
+      ? input.publishedAt
+        ? new Date(input.publishedAt)
+        : existing.publishedAt ?? new Date()
+      : input.publishedAt === null
+        ? null
+        : input.publishedAt
+          ? new Date(input.publishedAt)
+          : null
+    const row = await this.prisma.news.update({
+      where: { id },
+      data: {
+        ...input,
+        publishedAt,
+      },
+    })
+    return mapNews(row)
+  }
+
+  async deleteNews(id: string) {
+    const existing = await this.prisma.news.findUnique({ where: { id } })
+    if (!existing) throw notFound('Actualité introuvable')
+    await this.prisma.news.delete({ where: { id } })
   }
 
   async createBooking(input: CreateBookingInput) {
@@ -160,6 +283,38 @@ export class PrismaStore implements DataStore {
     }))
   }
 
+  async updateBookingStatus(id: string, status: BookingStatus) {
+    const existing = await this.prisma.booking.findUnique({ where: { id } })
+    if (!existing) throw notFound('Dossier introuvable')
+    const b = await this.prisma.booking.update({
+      where: { id },
+      data: { status },
+      include: { service: true },
+    })
+    return {
+      id: b.id,
+      reference: b.reference,
+      serviceId: b.serviceId,
+      fullName: b.fullName,
+      email: b.email,
+      phone: b.phone,
+      country: b.country,
+      profile: b.profile,
+      sector: b.sector,
+      message: b.message,
+      status: b.status,
+      createdAt: b.createdAt.toISOString(),
+      serviceTitleFr: b.service.titleFr,
+      serviceSlug: b.service.slug,
+    }
+  }
+
+  async deleteBooking(id: string) {
+    const existing = await this.prisma.booking.findUnique({ where: { id } })
+    if (!existing) throw notFound('Dossier introuvable')
+    await this.prisma.booking.delete({ where: { id } })
+  }
+
   async subscribe(email: string, source: string) {
     const normalized = email.toLowerCase()
     const existing = await this.prisma.subscriber.findUnique({ where: { email: normalized } })
@@ -178,10 +333,53 @@ export class PrismaStore implements DataStore {
     return { created: true }
   }
 
+  async listSubscribers() {
+    const rows = await this.prisma.subscriber.findMany({ orderBy: { createdAt: 'desc' } })
+    return rows.map((s) => ({
+      ...s,
+      consentAt: s.consentAt.toISOString(),
+      createdAt: s.createdAt.toISOString(),
+    }))
+  }
+
+  async deleteSubscriber(id: string) {
+    const existing = await this.prisma.subscriber.findUnique({ where: { id } })
+    if (!existing) throw notFound('Abonné introuvable')
+    await this.prisma.subscriber.delete({ where: { id } })
+  }
+
   async createContact(input: { fullName: string; email: string; subject: string; message: string }) {
     const row = await this.prisma.contactMessage.create({
       data: { ...input, email: input.email.toLowerCase() },
     })
     return { ...row, createdAt: row.createdAt.toISOString() }
+  }
+
+  async listContacts() {
+    const rows = await this.prisma.contactMessage.findMany({ orderBy: { createdAt: 'desc' } })
+    return rows.map((c) => ({ ...c, createdAt: c.createdAt.toISOString() }))
+  }
+
+  async deleteContact(id: string) {
+    const existing = await this.prisma.contactMessage.findUnique({ where: { id } })
+    if (!existing) throw notFound('Message introuvable')
+    await this.prisma.contactMessage.delete({ where: { id } })
+  }
+
+  async getSettings(): Promise<SiteSettingsRecord> {
+    if (!existsSync(settingsPath)) return defaultSettings()
+    const raw = JSON.parse(readFileSync(settingsPath, 'utf8')) as Partial<SiteSettingsRecord>
+    return { ...defaultSettings(), ...raw }
+  }
+
+  async updateSettings(input: Partial<Omit<SiteSettingsRecord, 'updatedAt'>>): Promise<SiteSettingsRecord> {
+    mkdirSync(path.dirname(settingsPath), { recursive: true })
+    const next: SiteSettingsRecord = {
+      ...(await this.getSettings()),
+      ...input,
+      updatedAt: new Date().toISOString(),
+    }
+    writeFileSync(settingsPath, JSON.stringify(next, null, 2), 'utf8')
+    return next
   }
 }

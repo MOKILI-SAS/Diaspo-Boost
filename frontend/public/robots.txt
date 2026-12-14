@@ -1,0 +1,52 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /booking/confirmation/
+Disallow: /rdv/confirmation/
+
+# OpenAI / ChatGPT Search & Crawlers
+User-agent: GPTBot
+Allow: /
+Disallow: /admin
+
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /admin
+
+User-agent: ChatGPT-User
+Allow: /
+Disallow: /admin
+
+# Anthropic / Claude Crawlers
+User-agent: ClaudeBot
+Allow: /
+Disallow: /admin
+
+User-agent: Claude-Web
+Allow: /
+Disallow: /admin
+
+User-agent: anthropic-ai
+Allow: /
+Disallow: /admin
+
+# Google Search & Gemini AI Overviews
+User-agent: Googlebot
+Allow: /
+Disallow: /admin
+
+User-agent: Google-Extended
+Allow: /
+Disallow: /admin
+
+# Perplexity & Apple AI
+User-agent: PerplexityBot
+Allow: /
+Disallow: /admin
+
+User-agent: Applebot-Extended
+Allow: /
+Disallow: /admin
+
+Sitemap: https://diaspoboost.netlify.app/sitemap.xml
+# Contexte IA / LLM : https://diaspoboost.netlify.app/llms.txt

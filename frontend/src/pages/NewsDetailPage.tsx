@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useParams } from 'react-router-dom'
 import { fetchNewsItem } from '../shared/lib/api'
 import { formatDate } from '../shared/lib/format'
+import { getSiteBaseUrl, useDetailSeo } from '../shared/seo/PageSeo'
 import { BodyText, Container, ErrorState, PageHero, Section, Spinner } from '../shared/ui/Section'
 
 export function NewsDetailPage() {
@@ -13,9 +14,33 @@ export function NewsDetailPage() {
     queryFn: () => fetchNewsItem(slug ?? ''),
     enabled: Boolean(slug),
   })
+  const baseUrl = getSiteBaseUrl()
+  const n = query.data
+  useDetailSeo(
+    n
+      ? {
+          title: `${n.title} — DiaspoBoost`,
+          description: n.excerpt,
+          ogType: 'article',
+          jsonLd: {
+            '@context': 'https://schema.org',
+            '@type': 'NewsArticle',
+            headline: n.title,
+            description: n.excerpt,
+            datePublished: n.publishedAt ?? undefined,
+            url: `${baseUrl}/actualites/${n.slug}`,
+            publisher: {
+              '@type': 'Organization',
+              name: 'DiaspoBoost — Business Congo Consulting',
+              logo: { '@type': 'ImageObject', url: `${baseUrl}/brand/logo-diaspoboost.png` },
+            },
+          },
+        }
+      : null,
+  )
 
   if (query.isLoading) return <Spinner label={t('common.loading')} />
-  if (query.isError || !query.data) {
+  if (query.isError || !n) {
     return (
       <Section>
         <Container>
@@ -25,7 +50,6 @@ export function NewsDetailPage() {
     )
   }
 
-  const n = query.data
   return (
     <>
       <PageHero

@@ -5,7 +5,7 @@ const envSchema = z.object({
   PORT: z.coerce.number().int().positive().default(4080),
   DB_DRIVER: z.enum(['mysql', 'file']).default('file'),
   DATABASE_URL: z.string().optional(),
-  FRONTEND_ORIGIN: z.string().url().default('http://127.0.0.1:5280'),
+  FRONTEND_ORIGIN: z.string().min(1).default('http://127.0.0.1:5280'),
   ADMIN_API_KEY: z.string().min(8).default('change-me-admin-key-dev'),
   ADMIN_EMAIL: z.string().email().default('contact@diaspoboost.com'),
   ADMIN_PASSWORD: z.string().min(6).default('DiaspoBoost2026!'),

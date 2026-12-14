@@ -1,13 +1,24 @@
+import { useQuery } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { motion, useReducedMotion } from 'framer-motion'
 import { WA_CHANNEL_URL } from '../../data/whatsapp'
+import { fetchSiteSettings } from '../../shared/lib/api'
 import { AfricaMark } from '../../shared/ui/Section'
 import { useUiStore } from '../../shared/lib/uiStore'
 
 export function Hero() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const lang = i18n.language.startsWith('en') ? 'en' : 'fr'
+  const settingsQuery = useQuery({ queryKey: ['site-settings'], queryFn: fetchSiteSettings, staleTime: 60_000 })
+  const cms = settingsQuery.data
+  const kickerText = (lang === 'en' ? cms?.heroKickerEn : cms?.heroKickerFr)?.trim() || t('hero.kicker')
+  const titleText = (lang === 'en' ? cms?.heroTitleEn : cms?.heroTitleFr)?.trim() || t('hero.title')
+  const subtitleText = (lang === 'en' ? cms?.heroSubtitleEn : cms?.heroSubtitleFr)?.trim() || t('hero.subtitle')
+  const proofText = (lang === 'en' ? cms?.heroProofEn : cms?.heroProofFr)?.trim() || t('hero.proof')
+  const bannerText = (lang === 'en' ? cms?.announcementBannerEn : cms?.announcementBannerFr)?.trim()
+  const bannerHref = cms?.announcementHref?.trim() || '/sommets#agenda'
   const openLancerModal = useUiStore((s) => s.openLancerModal)
   const reduce = useReducedMotion()
   const videoSrc = import.meta.env.VITE_HERO_VIDEO?.trim() || '/media/hero.mp4'
@@ -56,9 +67,18 @@ export function Hero() {
           transition={{ duration: 0.4 }}
           className="max-w-3xl"
         >
-          <p className="text-sm font-semibold uppercase tracking-[0.22em] text-magenta">{t('hero.kicker')}</p>
-          <h1 className="font-display mt-4 text-4xl font-extrabold leading-[1.1] sm:text-5xl lg:text-6xl">{t('hero.title')}</h1>
-          <p className="mt-5 max-w-2xl text-base text-white/85 sm:text-lg">{t('hero.subtitle')}</p>
+          {bannerText ? (
+            <Link
+              to={bannerHref}
+              className="mb-4 inline-flex items-center gap-2 rounded-full border border-magenta/50 bg-magenta/20 px-4 py-1.5 text-xs font-semibold text-white hover:bg-magenta/30"
+            >
+              <span>{bannerText}</span>
+              <span aria-hidden="true">→</span>
+            </Link>
+          ) : null}
+          <p className="text-sm font-semibold uppercase tracking-[0.22em] text-magenta">{kickerText}</p>
+          <h1 className="font-display mt-4 text-4xl font-extrabold leading-[1.1] sm:text-5xl lg:text-6xl">{titleText}</h1>
+          <p className="mt-5 max-w-2xl text-base text-white/85 sm:text-lg">{subtitleText}</p>
           <div className="mt-8 flex flex-wrap gap-3 sm:flex-row">
             <button
               type="button"
@@ -79,7 +99,7 @@ export function Hero() {
               {t('hero.ctaSecondary')}
             </Link>
           </div>
-          <p className="mt-6 inline-flex rounded-full border border-white/20 bg-white/10 px-4 py-2 text-sm">{t('hero.proof')}</p>
+          <p className="mt-6 inline-flex rounded-full border border-white/20 bg-white/10 px-4 py-2 text-sm">{proofText}</p>
           <dl className="mt-10 grid max-w-3xl grid-cols-2 gap-4 sm:grid-cols-4">
             {(t('hero.stats', { returnObjects: true }) as Array<{ value: string; label: string }>).map((stat) => (
               <div key={stat.label}>

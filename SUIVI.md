@@ -74,3 +74,14 @@
   - Suppression de l'attribut `poster` (`logo-diaspoboost.png`) sur la balise `<video>` du Hero pour éliminer le flash blanc lors du premier millième de seconde de lecture.
   - Activation de `preload="auto"` pour un démarrage instantané et fluide de la vidéo en arrière-plan sous le dégradé bleu nuit (`bg-navy`).
   - Audit complet du projet vis-à-vis du framework MOKILI : conformité totale de la stack, des 3 bilans, de l'agenda, des contacts officiels et des tests automatisés (7/7 passés).
+
+## Session du 14 Décembre 2026 - Référencement SEO/GEO/AEO, Dashboard CMS & Déploiement Hostinger VPS
+- **Référencement (SEO + GEO/AEO/LLM) selon normes MOKILI :**
+  - Enrichissement de `frontend/index.html` (Open Graph, Twitter Cards, canonical, keywords, robots, alternate `/llms.txt`, JSON-LD `Organization`).
+  - Ajout de `frontend/public/robots.txt` (autorisation explicite Googlebot, Google-Extended, GPTBot, OAI-SearchBot, ClaudeBot, PerplexityBot ; exclusion `/admin`), `frontend/public/sitemap.xml` (26 URLs publiques) et `frontend/public/llms.txt` (manifeste IA structuré).
+  - Mise en place du routage SEO dynamique (`frontend/src/shared/seo/PageSeo.tsx`) : titres, descriptions, balises canoniques, `noindex` sur `/admin` & confirmations, et schémas JSON-LD dynamiques (`WebSite`, `Event`, `FAQPage`, `Service`, `NewsArticle`, `BreadcrumbList`).
+- **Dashboard CMS Complet (`/admin`) :**
+  - Extension du backend (`storeTypes.ts`, `jsonStore.ts`, `prismaStore.ts`, `schemas.ts`, `admin/router.ts`, `settings/router.ts`) : CRUD complet Services (FR/EN), CRUD Actualités (publiés/brouillons), changement de statut & suppression des candidatures, gestion des messages Contact et abonnés Newsletter, réglages CMS Hero/Bannière (`GET/PUT /api/v1/settings`), correction CORS (PUT/PATCH/DELETE + `Authorization`) et email contact (`contact@diaspoboost.com`).
+  - Refonte modulaire de `/admin` (`BookingsTab`, `ServicesTab`, `NewsTab`, `InboxSubscribersTab`, `SettingsTab`) avec KPIs live, modales d'édition bilingues, recherche/filtres et export CSV.
+- **Déploiement VPS Hostinger :**
+  - Ajout de `deploy/hostinger-vps-deploy.sh`, mise à jour de `backend/nginx-sample.conf` (UTF-8, proxy `/api/`, SPA fallback) et rédaction de `DEPLOY-HOSTINGER-VPS.md`.

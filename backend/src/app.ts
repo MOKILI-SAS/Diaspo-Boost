@@ -15,6 +15,7 @@ import { healthRouter } from './modules/health/router.js'
 import { newsRouter } from './modules/news/router.js'
 import { newsletterRouter } from './modules/newsletter/router.js'
 import { servicesRouter } from './modules/services/router.js'
+import { settingsRouter } from './modules/settings/router.js'
 
 function limiter(max: number) {
   return rateLimit({
@@ -29,24 +30,29 @@ function limiter(max: number) {
 export function createApp(store: DataStore, mailer: Mailer, env: Env) {
   const app = express()
   app.disable('x-powered-by')
+  app.set('trust proxy', 1)
   app.use(helmet())
+  const allowedOrigins = env.FRONTEND_ORIGIN.split(',')
+    .map((o) => o.trim())
+    .filter(Boolean)
   app.use(
     cors({
-      origin: env.FRONTEND_ORIGIN,
-      methods: ['GET', 'POST', 'OPTIONS'],
-      allowedHeaders: ['Content-Type', 'Accept-Language', 'x-admin-key'],
+      origin: allowedOrigins.length <= 1 ? allowedOrigins[0] : allowedOrigins,
+      methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+      allowedHeaders: ['Content-Type', 'Accept-Language', 'x-admin-key', 'Authorization'],
     }),
   )
-  app.use(express.json({ limit: '32kb' }))
+  app.use(express.json({ limit: '64kb' }))
   app.use(morgan(env.NODE_ENV === 'production' ? 'combined' : 'dev'))
 
   app.use('/api/v1/health', healthRouter(store))
   app.use('/api/v1/services', servicesRouter(store))
   app.use('/api/v1/news', newsRouter(store))
-  app.use('/api/v1/bookings', limiter(5), bookingsRouter(store, mailer))
-  app.use('/api/v1/newsletter', limiter(3), newsletterRouter(store))
-  app.use('/api/v1/contact', limiter(5), contactRouter(store, mailer))
-  app.use('/api/v1/admin', limiter(10), adminRouter(store, env))
+  app.use('/api/v1/settings', settingsRouter(store))
+  app.use('/api/v1/bookings', limiter(10), bookingsRouter(store, mailer))
+  app.use('/api/v1/newsletter', limiter(5), newsletterRouter(store))
+  app.use('/api/v1/contact', limiter(10), contactRouter(store, mailer))
+  app.use('/api/v1/admin', limiter(300), adminRouter(store, env))
 
   app.use((_req, res) => {
     res.status(404).json({ code: 'NOT_FOUND', message: 'Route introuvable' })

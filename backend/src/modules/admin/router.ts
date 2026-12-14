@@ -1,13 +1,30 @@
 import { Router } from 'express'
+import rateLimit from 'express-rate-limit'
 import type { Env } from '../../infra/env.js'
 import { unauthorized } from '../../infra/errors.js'
 import type { DataStore } from '../../infra/storeTypes.js'
 import { maskEmail } from '../../lib/ids.js'
+import {
+  bookingStatusBodySchema,
+  newsBodySchema,
+  newsUpdateSchema,
+  serviceBodySchema,
+  serviceUpdateSchema,
+  siteSettingsUpdateSchema,
+} from '../../lib/schemas.js'
+
+const loginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 25,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { code: 'RATE_LIMIT', message: 'Trop de tentatives de connexion. Réessayez dans quelques minutes.' },
+})
 
 export function adminRouter(store: DataStore, env: Env): Router {
   const router = Router()
 
-  router.post('/login', (req, res, next) => {
+  router.post('/login', loginLimiter, (req, res, next) => {
     try {
       const { email, password } = (req.body ?? {}) as { email?: string; password?: string }
       const targetEmail = (env.ADMIN_EMAIL || 'contact@diaspoboost.com').toLowerCase().trim()
@@ -38,6 +55,35 @@ export function adminRouter(store: DataStore, env: Env): Router {
     next()
   })
 
+  router.get('/overview', async (_req, res, next) => {
+    try {
+      const [bookings, services, news, contacts, subscribers, settings] = await Promise.all([
+        store.listBookings(),
+        store.listAllServices(),
+        store.listAllNews(),
+        store.listContacts(),
+        store.listSubscribers(),
+        store.getSettings(),
+      ])
+      res.json({
+        data: {
+          bookingsTotal: bookings.length,
+          bookingsNew: bookings.filter((b) => b.status === 'new').length,
+          servicesActive: services.filter((s) => s.isActive).length,
+          servicesTotal: services.length,
+          newsPublished: news.filter((n) => n.isPublished).length,
+          newsTotal: news.length,
+          contactsTotal: contacts.length,
+          subscribersTotal: subscribers.filter((s) => s.isActive).length,
+          settingsUpdatedAt: settings.updatedAt,
+        },
+      })
+    } catch (err) {
+      next(err)
+    }
+  })
+
+  // Bookings CRUD
   router.get('/bookings', async (_req, res, next) => {
     try {
       const rows = await store.listBookings()
@@ -48,6 +94,163 @@ export function adminRouter(store: DataStore, env: Env): Router {
           maskedEmail: maskEmail(b.email),
         })),
       })
+    } catch (err) {
+      next(err)
+    }
+  })
+
+  router.patch('/bookings/:id', async (req, res, next) => {
+    try {
+      const { status } = bookingStatusBodySchema.parse(req.body)
+      const updated = await store.updateBookingStatus(req.params['id'] ?? '', status)
+      res.json({ data: { ...updated, maskedEmail: maskEmail(updated.email) } })
+    } catch (err) {
+      next(err)
+    }
+  })
+
+  router.delete('/bookings/:id', async (req, res, next) => {
+    try {
+      await store.deleteBooking(req.params['id'] ?? '')
+      res.json({ ok: true })
+    } catch (err) {
+      next(err)
+    }
+  })
+
+  // Services CMS CRUD
+  router.get('/services', async (_req, res, next) => {
+    try {
+      const rows = await store.listAllServices()
+      res.json({ data: rows })
+    } catch (err) {
+      next(err)
+    }
+  })
+
+  router.post('/services', async (req, res, next) => {
+    try {
+      const body = serviceBodySchema.parse(req.body)
+      const created = await store.createService(body)
+      res.status(201).json({ data: created })
+    } catch (err) {
+      next(err)
+    }
+  })
+
+  router.put('/services/:id', async (req, res, next) => {
+    try {
+      const body = serviceUpdateSchema.parse(req.body)
+      const updated = await store.updateService(req.params['id'] ?? '', body)
+      res.json({ data: updated })
+    } catch (err) {
+      next(err)
+    }
+  })
+
+  router.delete('/services/:id', async (req, res, next) => {
+    try {
+      await store.deleteService(req.params['id'] ?? '')
+      res.json({ ok: true })
+    } catch (err) {
+      next(err)
+    }
+  })
+
+  // News CMS CRUD
+  router.get('/news', async (_req, res, next) => {
+    try {
+      const rows = await store.listAllNews()
+      res.json({ data: rows })
+    } catch (err) {
+      next(err)
+    }
+  })
+
+  router.post('/news', async (req, res, next) => {
+    try {
+      const body = newsBodySchema.parse(req.body)
+      const created = await store.createNews({
+        ...body,
+        publishedAt: body.publishedAt ?? (body.isPublished ? new Date().toISOString() : null),
+      })
+      res.status(201).json({ data: created })
+    } catch (err) {
+      next(err)
+    }
+  })
+
+  router.put('/news/:id', async (req, res, next) => {
+    try {
+      const body = newsUpdateSchema.parse(req.body)
+      const updated = await store.updateNews(req.params['id'] ?? '', body)
+      res.json({ data: updated })
+    } catch (err) {
+      next(err)
+    }
+  })
+
+  router.delete('/news/:id', async (req, res, next) => {
+    try {
+      await store.deleteNews(req.params['id'] ?? '')
+      res.json({ ok: true })
+    } catch (err) {
+      next(err)
+    }
+  })
+
+  // Contacts & Subscribers
+  router.get('/contacts', async (_req, res, next) => {
+    try {
+      const rows = await store.listContacts()
+      res.json({ data: rows })
+    } catch (err) {
+      next(err)
+    }
+  })
+
+  router.delete('/contacts/:id', async (req, res, next) => {
+    try {
+      await store.deleteContact(req.params['id'] ?? '')
+      res.json({ ok: true })
+    } catch (err) {
+      next(err)
+    }
+  })
+
+  router.get('/subscribers', async (_req, res, next) => {
+    try {
+      const rows = await store.listSubscribers()
+      res.json({ data: rows })
+    } catch (err) {
+      next(err)
+    }
+  })
+
+  router.delete('/subscribers/:id', async (req, res, next) => {
+    try {
+      await store.deleteSubscriber(req.params['id'] ?? '')
+      res.json({ ok: true })
+    } catch (err) {
+      next(err)
+    }
+  })
+
+  // Site Settings CMS
+  router.get('/settings', async (_req, res, next) => {
+    try {
+      const settings = await store.getSettings()
+      res.json({ data: settings })
+    } catch (err) {
+      next(err)
+    }
+  })
+
+  router.put('/settings', async (req, res, next) => {
+    try {
+      const body = siteSettingsUpdateSchema.parse(req.body)
+      const updated = await store.updateSettings(body)
+      res.json({ data: updated })
     } catch (err) {
       next(err)
     }

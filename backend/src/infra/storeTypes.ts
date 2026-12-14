@@ -78,6 +78,27 @@ export interface ContactRecord {
   createdAt: string
 }
 
+export interface SiteSettingsRecord {
+  heroKickerFr: string
+  heroKickerEn: string
+  heroTitleFr: string
+  heroTitleEn: string
+  heroSubtitleFr: string
+  heroSubtitleEn: string
+  heroProofFr: string
+  heroProofEn: string
+  announcementBannerFr: string
+  announcementBannerEn: string
+  announcementHref: string
+  updatedAt: string
+}
+
+export type CreateServiceInput = Omit<ServiceRecord, 'id' | 'createdAt' | 'updatedAt'>
+export type UpdateServiceInput = Partial<CreateServiceInput>
+
+export type CreateNewsInput = Omit<NewsRecord, 'id' | 'createdAt' | 'updatedAt'>
+export type UpdateNewsInput = Partial<CreateNewsInput>
+
 export interface CreateBookingInput {
   serviceSlug: string
   fullName: string
@@ -92,12 +113,31 @@ export interface CreateBookingInput {
 export interface DataStore {
   ping(): Promise<boolean>
   listActiveServices(): Promise<ServiceRecord[]>
+  listAllServices(): Promise<ServiceRecord[]>
   getActiveServiceBySlug(slug: string): Promise<ServiceRecord | null>
+  createService(input: CreateServiceInput): Promise<ServiceRecord>
+  updateService(id: string, input: UpdateServiceInput): Promise<ServiceRecord>
+  deleteService(id: string): Promise<void>
   listPublishedNews(type?: NewsType): Promise<NewsRecord[]>
+  listAllNews(): Promise<NewsRecord[]>
   getPublishedNewsBySlug(slug: string): Promise<NewsRecord | null>
+  createNews(input: CreateNewsInput): Promise<NewsRecord>
+  updateNews(id: string, input: UpdateNewsInput): Promise<NewsRecord>
+  deleteNews(id: string): Promise<void>
   createBooking(input: CreateBookingInput): Promise<BookingRecord & { serviceTitleFr: string; serviceTitleEn: string }>
   getBookingByReference(reference: string): Promise<(BookingRecord & { serviceTitleFr: string; serviceTitleEn: string }) | null>
   listBookings(): Promise<(BookingRecord & { serviceTitleFr: string; serviceSlug: string })[]>
+  updateBookingStatus(
+    id: string,
+    status: BookingStatus,
+  ): Promise<BookingRecord & { serviceTitleFr: string; serviceSlug: string }>
+  deleteBooking(id: string): Promise<void>
   subscribe(email: string, source: string): Promise<{ created: boolean }>
+  listSubscribers(): Promise<SubscriberRecord[]>
+  deleteSubscriber(id: string): Promise<void>
   createContact(input: { fullName: string; email: string; subject: string; message: string }): Promise<ContactRecord>
+  listContacts(): Promise<ContactRecord[]>
+  deleteContact(id: string): Promise<void>
+  getSettings(): Promise<SiteSettingsRecord>
+  updateSettings(input: Partial<Omit<SiteSettingsRecord, 'updatedAt'>>): Promise<SiteSettingsRecord>
 }
